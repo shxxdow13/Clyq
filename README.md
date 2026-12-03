@@ -137,11 +137,9 @@ This will run verification tests for:
 
 When you run the application, sample data is automatically seeded. You can use these credentials to log in:
 
-- **Students**: `alice@bits.ae`, `bob@bits.ae`, `charlie@bits.ae`
-- **Teachers**: `prof.smith@bits.ae`, `prof.jones@bits.ae`
-- **Alumni**: `john.doe@alumni.bits.ae`
+- **Students**: `aarav@bits-dubai.ac.ae`, `fatima@bits-dubai.ac.ae`, `rohan@bits-dubai.ac.ae`
 
-**Default Password**: `password123` (for all test accounts)
+**Default Password**: `pass123` (for all test accounts)
 
 ## Data Storage
 
