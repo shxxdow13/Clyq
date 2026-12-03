@@ -2,6 +2,7 @@ package com.clyq.gui;
 
 import com.clyq.core.DataManager;
 import com.clyq.core.DataSeeder;
+import com.clyq.core.User;
 import com.clyq.gui.screen.DashboardPanel;
 import com.clyq.gui.screen.LoginPanel;
 import com.clyq.gui.screen.SignUpPanel;
@@ -31,8 +32,10 @@ public class MainFrame extends JFrame {
     private final LoginPanel loginPanel;
     private final SignUpPanel signUpPanel;
     private DashboardPanel dashboardPanel;
+    private final String[] launchArgs;
 
     public MainFrame(String[] args) {
+        this.launchArgs = args == null ? new String[0] : args;
         setTitle("Clyq");
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         setMinimumSize(new Dimension(380, 620));
@@ -42,7 +45,7 @@ public class MainFrame extends JFrame {
 
         installLookAndFeel();
 
-        connectToHubIfConfigured(args);
+        connectToHubIfConfigured(launchArgs);
 
         cardLayout = new CardLayout();
         mainPanel = new JPanel(cardLayout);
@@ -62,6 +65,7 @@ public class MainFrame extends JFrame {
             DataSeeder.seed();
             revalidate();
             repaint();
+            autoLoginIfRequested(args);
         });
 
         // Release the microphone and notify the hub when the window closes.
@@ -112,6 +116,38 @@ public class MainFrame extends JFrame {
                                     + "). Clyq continues in offline mode."));
                 }
             });
+        }
+    }
+
+    /** Signs in automatically when launched with {@code --user email:password}
+     *  (used for demos and for opening two members side by side). */
+    private void autoLoginIfRequested(String[] args) {
+        for (int i = 0; i < args.length - 1; i++) {
+            if ("--user".equalsIgnoreCase(args[i])) {
+                String[] parts = args[i + 1].split(":", 2);
+                if (parts.length != 2) {
+                    return;
+                }
+                String email = parts[0];
+                String password = parts[1];
+                new SwingWorker<User, Void>() {
+                    @Override
+                    protected User doInBackground() {
+                        return com.clyq.net.Auth.login(email, password);
+                    }
+
+                    @Override
+                    protected void done() {
+                        try {
+                            if (get() != null) {
+                                showDashboard();
+                            }
+                        } catch (Exception ignored) {
+                        }
+                    }
+                }.execute();
+                return;
+            }
         }
     }
 
