@@ -1,6 +1,10 @@
 package com.clyq.core;
 
-public class Teacher extends User {
+import java.io.Serializable;
+
+public class Teacher extends User implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     private String department;
 
     public Teacher(String id, String name, String email, String password, String department) {

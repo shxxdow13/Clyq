@@ -1,8 +1,9 @@
-package com.clyq.gui;
+package com.clyq.gui.screen;
 
 import com.clyq.core.DataManager;
 import com.clyq.core.Message;
 import com.clyq.core.User;
+import com.clyq.net.Actions;
 import com.clyq.gui.ui.*;
 import com.clyq.gui.ui.Button;
 import com.clyq.gui.ui.Icon;
@@ -139,7 +140,7 @@ public class ChatPanel extends Page implements Refreshable {
         if (me == null) {
             return;
         }
-        DataManager.getInstance().addMessage(new Message(me.getId(), content.trim()));
+        Actions.sendChatMessage(me.getId(), content.trim());
         composer.setText("");
         composer.invalid(false);
         hint.setForeground(Theme.TEXT_TERTIARY);

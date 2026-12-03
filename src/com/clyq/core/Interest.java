@@ -1,8 +1,12 @@
 package com.clyq.core;
 
+import java.io.Serializable;
+
 import java.util.Objects;
 
-public class Interest {
+public class Interest implements Serializable {
+    private static final long serialVersionUID = 1L;
+
     private String name;
     private String category; 
 

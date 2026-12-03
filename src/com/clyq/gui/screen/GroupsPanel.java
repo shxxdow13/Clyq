@@ -1,6 +1,7 @@
-package com.clyq.gui;
+package com.clyq.gui.screen;
 
 import com.clyq.core.*;
+import com.clyq.net.Actions;
 import com.clyq.gui.ui.*;
 import com.clyq.gui.ui.Button;
 import com.clyq.gui.ui.Icon;
@@ -142,8 +143,8 @@ public class GroupsPanel extends Page implements Refreshable {
             Dialogs.alert(this, "Already requested", "You've already asked to join this group.");
             return;
         }
-        DataManager.getInstance().addGroupRequest(
-                new GroupRequest("GR" + System.currentTimeMillis(), group.getId(), me.getId()));
+        DataManager.getInstance().requestJoinGroup(group.getId(), me.getId());
+        Actions.requestJoinGroup(me.getId(), group.getId());
         Dialogs.alert(this, "Request sent", "The council for " + group.getName() + " will review your request.");
         refresh();
     }
@@ -163,15 +164,7 @@ public class GroupsPanel extends Page implements Refreshable {
             return;
         }
         User me = DataManager.getInstance().getCurrentUser();
-        Group group = new Group("G" + System.currentTimeMillis(), name, description);
-        if (me != null) {
-            group.addMember(me.getId());
-            if ("TEACHER".equalsIgnoreCase(me.getUserType())) {
-                group.setFacultyIncharge(me.getId());
-                group.addCouncilMember(me.getId());
-            }
-        }
-        DataManager.getInstance().addGroup(group);
+        Actions.createGroup(me == null ? "" : me.getId(), name, description);
         refresh();
     }
 
@@ -225,14 +218,14 @@ public class GroupsPanel extends Page implements Refreshable {
                 controls.setOpaque(false);
                 Button approve = new Button("Approve", Button.Variant.SOFT).compact(true);
                 approve.addActionListener(e -> {
-                    DataManager.getInstance().approveGroupRequest(request.getId());
+                    Actions.approveRequest(request.getId());
                     dialog.dispose();
                     refresh();
                     showPendingRequests(group);
                 });
                 Button reject = new Button("Decline", Button.Variant.GHOST).compact(true);
                 reject.addActionListener(e -> {
-                    DataManager.getInstance().rejectGroupRequest(request.getId());
+                    Actions.rejectRequest(request.getId());
                     dialog.dispose();
                     refresh();
                     showPendingRequests(group);
@@ -310,8 +303,7 @@ public class GroupsPanel extends Page implements Refreshable {
                 row.add(who, BorderLayout.CENTER);
                 Button remove = new Button("Remove", Button.Variant.GHOST).compact(true);
                 remove.addActionListener(e -> {
-                    group.removeCouncilMember(user.getId());
-                    DataManager.getInstance().saveGroups();
+                    Actions.removeCouncilMember(group.getId(), user.getId());
                     dialog.dispose();
                     showCouncilManagement(group);
                 });
@@ -389,8 +381,7 @@ public class GroupsPanel extends Page implements Refreshable {
                 row.addMouseListener(new MouseAdapter() {
                     @Override
                     public void mouseClicked(MouseEvent e) {
-                        group.addCouncilMember(user.getId());
-                        DataManager.getInstance().saveGroups();
+                        Actions.addCouncilMember(group.getId(), user.getId());
                         dialog.dispose();
                         showCouncilManagement(group);
                     }

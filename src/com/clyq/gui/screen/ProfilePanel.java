@@ -1,6 +1,7 @@
-package com.clyq.gui;
+package com.clyq.gui.screen;
 
 import com.clyq.core.*;
+import com.clyq.net.Actions;
 import com.clyq.gui.ui.*;
 import com.clyq.gui.ui.Button;
 import com.clyq.gui.ui.Icon;
@@ -209,8 +210,7 @@ public class ProfilePanel extends Page implements Refreshable {
         remove.setBorder(new EmptyBorder(4, 6, 4, 6));
         remove.setToolTipText("Remove interest");
         remove.addActionListener(e -> {
-            me.removeInterest(interest);
-            DataManager.getInstance().saveUsers();
+            Actions.removeInterest(me.getId(), interest.getName());
             refresh();
         });
         card.add(remove, BorderLayout.EAST);
@@ -235,8 +235,7 @@ public class ProfilePanel extends Page implements Refreshable {
             return;
         }
         String category = values[1].trim().isEmpty() ? "Other" : values[1].trim();
-        me.addInterest(new Interest(name, category));
-        DataManager.getInstance().saveUsers();
+        Actions.addInterest(me.getId(), name, category);
         refresh();
     }
 
@@ -290,8 +289,7 @@ public class ProfilePanel extends Page implements Refreshable {
         cancel.addActionListener(e -> dialog.dispose());
         Button save = new Button("Save changes", Button.Variant.PRIMARY);
         save.addActionListener(e -> {
-            me.setBio(bioArea.getText().trim());
-            DataManager.getInstance().saveUsers();
+            Actions.updateBio(me.getId(), bioArea.getText().trim());
             refresh();
             dialog.dispose();
         });

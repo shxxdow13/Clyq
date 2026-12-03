@@ -1,7 +1,11 @@
-package com.clyq.gui;
+package com.clyq.gui.screen;
+
+import com.clyq.gui.MainFrame;
 
 import com.clyq.core.DataManager;
 import com.clyq.core.User;
+import com.clyq.net.Auth;
+import com.clyq.net.NetClient;
 import com.clyq.gui.ui.*;
 import com.clyq.gui.ui.Button;
 import com.clyq.gui.ui.Icon;
@@ -94,7 +98,9 @@ public class LoginPanel extends JPanel {
         demo.setBorder(new EmptyBorder(12, 14, 12, 12));
         JPanel demoCopy = UI.vbox(2);
         demoCopy.add(UI.label("Just exploring?", Theme.SMALL_MEDIUM, Theme.TEXT));
-        demoCopy.add(UI.label("Use the seeded campus account.", Theme.FOOTNOTE, Theme.TEXT_SECONDARY));
+        demoCopy.add(UI.label(NetClient.get().isConnected()
+                ? "Signed in through the campus hub."
+                : "Use the seeded campus account.", Theme.FOOTNOTE, Theme.TEXT_SECONDARY));
         demo.add(demoCopy, BorderLayout.CENTER);
         Button demoButton = new Button("Try demo", Button.Variant.SOFT).compact(true);
         demoButton.addActionListener(e -> {
@@ -142,7 +148,7 @@ public class LoginPanel extends JPanel {
             @Override
             protected User doInBackground() throws Exception {
                 Thread.sleep(350);
-                return DataManager.getInstance().login(email, password);
+                return Auth.login(email, password);
             }
 
             @Override

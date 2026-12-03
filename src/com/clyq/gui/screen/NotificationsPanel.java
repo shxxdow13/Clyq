@@ -1,8 +1,9 @@
-package com.clyq.gui;
+package com.clyq.gui.screen;
 
 import com.clyq.core.DataManager;
 import com.clyq.core.Notification;
 import com.clyq.core.User;
+import com.clyq.net.Actions;
 import com.clyq.gui.ui.*;
 import com.clyq.gui.ui.Button;
 import com.clyq.gui.ui.Icon;
@@ -35,11 +36,7 @@ public class NotificationsPanel extends Page implements Refreshable {
         if (me == null) {
             return;
         }
-        for (Notification notification : DataManager.getInstance().getNotificationsForUser(me.getId())) {
-            if (!notification.isRead()) {
-                DataManager.getInstance().markNotificationRead(notification.getId());
-            }
-        }
+        Actions.markAllRead(me.getId());
         refresh();
     }
 
@@ -139,7 +136,7 @@ public class NotificationsPanel extends Page implements Refreshable {
             @Override
             public void mouseClicked(MouseEvent e) {
                 if (!notification.isRead()) {
-                    DataManager.getInstance().markNotificationRead(notification.getId());
+                    Actions.markRead(notification.getId());
                     refresh();
                 }
             }

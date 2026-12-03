@@ -1,10 +1,14 @@
 package com.clyq.core;
 
+import java.io.Serializable;
+
 import com.clyq.interfaces.Storable;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-public class GroupRequest implements Storable, Comparable<GroupRequest> {
+public class GroupRequest implements Serializable, Storable, Comparable<GroupRequest> {
+    private static final long serialVersionUID = 1L;
+
     private String id;
     private String groupId;
     private String userId;

@@ -1,10 +1,14 @@
 package com.clyq.core;
 
+import java.io.Serializable;
+
 import com.clyq.interfaces.Storable;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-public class Event implements Storable, Comparable<Event> {
+public class Event implements Serializable, Storable, Comparable<Event> {
+    private static final long serialVersionUID = 1L;
+
     private String id;
     private String name;
     private String description;

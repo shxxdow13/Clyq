@@ -1,12 +1,16 @@
 package com.clyq.core;
 
+import java.io.Serializable;
+
 import com.clyq.interfaces.Searchable;
 import com.clyq.interfaces.Storable;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
-public abstract class User implements Searchable, Storable {
+public abstract class User implements Serializable, Searchable, Storable {
+    private static final long serialVersionUID = 1L;
+
     protected String id;
     protected String name;
     protected String email;

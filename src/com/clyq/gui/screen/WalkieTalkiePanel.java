@@ -1,7 +1,11 @@
-package com.clyq.gui;
+package com.clyq.gui.screen;
 
 import com.clyq.core.DataManager;
+import com.clyq.core.User;
 import com.clyq.core.WalkieTalkieChannel;
+import com.clyq.net.Actions;
+import com.clyq.net.NetClient;
+import com.clyq.net.VoiceService;
 import com.clyq.gui.ui.*;
 import com.clyq.gui.ui.Button;
 import com.clyq.gui.ui.Icon;
@@ -75,8 +79,11 @@ public class WalkieTalkiePanel extends Page implements Refreshable {
             if (currentChannel == null) {
                 return;
             }
-            statusLabel.setForeground(Theme.ACCENT);
-            statusLabel.setText("Broadcasting...");
+            User me = DataManager.getInstance().getCurrentUser();
+            boolean live = NetClient.get().isConnected() && me != null
+                    && VoiceService.get().start(currentChannel.getId(), me.getId());
+            statusLabel.setForeground(Theme.PINK);
+            statusLabel.setText(live ? "On air" : "Broadcasting (simulated)");
             channelLabel.setText("Release to stop transmitting.");
             waveform.start();
         });
@@ -84,6 +91,7 @@ public class WalkieTalkiePanel extends Page implements Refreshable {
             if (currentChannel == null) {
                 return;
             }
+            VoiceService.get().stop();
             statusLabel.setForeground(Theme.GREEN);
             statusLabel.setText("Connected to " + currentChannel.getName());
             channelLabel.setText("Hold the button to talk again.");
@@ -106,9 +114,31 @@ public class WalkieTalkiePanel extends Page implements Refreshable {
             public void componentResized(java.awt.event.ComponentEvent e) {
                 applyLayout();
             }
+
+            @Override
+            public void componentHidden(java.awt.event.ComponentEvent e) {
+                leaveCurrentChannel();
+            }
         });
         SwingUtilities.invokeLater(this::applyLayout);
+        // The meter also dances when someone else transmits into the channel.
+        NetClient.get().addVoiceListener(rate -> SwingUtilities.invokeLater(waveform::pulse));
         refresh();
+    }
+
+    private void leaveCurrentChannel() {
+        User me = DataManager.getInstance().getCurrentUser();
+        if (currentChannel != null && me != null) {
+            VoiceService.get().stop();
+            Actions.leaveVoiceChannel(me.getId(), currentChannel.getId());
+            statusLabel.setForeground(Theme.TEXT);
+            statusLabel.setText("Choose a channel");
+            channelLabel.setText("Your mic stays off until you hold the button.");
+            talkButton.setEnabled(false);
+            currentChannel = null;
+            selectedId = null;
+            refresh();
+        }
     }
 
     private void applyLayout() {
@@ -172,11 +202,18 @@ public class WalkieTalkiePanel extends Page implements Refreshable {
                 return;
             }
         }
+        User me = DataManager.getInstance().getCurrentUser();
+        if (me == null) {
+            return;
+        }
         currentChannel = channel;
         selectedId = channel.getId();
+        Actions.joinVoiceChannel(me.getId(), channel.getId(), channel.getInviteCode());
         statusLabel.setForeground(Theme.GREEN);
         statusLabel.setText("Connected to " + channel.getName());
-        channelLabel.setText("Hold the button to talk.");
+        channelLabel.setText(NetClient.get().isConnected()
+                ? "Hold the button to talk. Everyone in the channel hears you."
+                : "Hold the button to talk (offline preview).");
         talkButton.setEnabled(true);
         refresh();
     }
@@ -200,9 +237,9 @@ public class WalkieTalkiePanel extends Page implements Refreshable {
             Dialogs.alert(this, "Code too short", "Use at least 3 characters for the invite code.");
             return;
         }
-        WalkieTalkieChannel channel = new WalkieTalkieChannel("WC" + System.currentTimeMillis(), name,
-                isPrivate, isPrivate ? code.toUpperCase() : "");
-        DataManager.getInstance().addChannel(channel);
+        WalkieTalkieChannel channel = DataManager.getInstance()
+                .createChannel(name, isPrivate, code);
+        Actions.createChannel(name, isPrivate, code);
         refresh();
         if (isPrivate) {
             Dialogs.alert(this, "Channel created",
@@ -376,28 +413,51 @@ public class WalkieTalkiePanel extends Page implements Refreshable {
         private final int[] levels = new int[26];
         private final Random random = new Random();
         private final Timer timer;
+        private boolean active;
 
         private Waveform() {
             setPreferredSize(new Dimension(0, 52));
             setOpaque(false);
             timer = new Timer(80, e -> {
+                VoiceService voice = VoiceService.get();
+                double level = voice.state() == VoiceService.State.TRANSMITTING
+                        ? voice.level()
+                        : (voice.isReceiving() ? 0.35 : 0);
                 for (int i = 0; i < levels.length; i++) {
-                    levels[i] = 6 + random.nextInt(30);
+                    int base = level > 0 ? (int) (6 + level * 34 + random.nextInt(8)) : 4;
+                    levels[i] = Math.max(4, base);
                 }
                 repaint();
+                // Remote transmissions keep the meter alive; silence ends it.
+                if (!active && !voice.isReceiving()) {
+                    ((Timer) e.getSource()).stop();
+                    for (int i = 0; i < levels.length; i++) {
+                        levels[i] = 4;
+                    }
+                    repaint();
+                }
             });
         }
 
         private void start() {
+            active = true;
             timer.start();
         }
 
         private void stop() {
             timer.stop();
+            active = false;
             for (int i = 0; i < levels.length; i++) {
                 levels[i] = 4;
             }
             repaint();
+        }
+
+        /** Wakes the meter for incoming remote audio. */
+        private void pulse() {
+            if (!timer.isRunning()) {
+                timer.start();
+            }
         }
 
         @Override
@@ -409,10 +469,11 @@ public class WalkieTalkiePanel extends Page implements Refreshable {
             int total = count * barWidth + gap * (count - 1);
             int startX = (getWidth() - total) / 2;
             int mid = getHeight() / 2;
+            boolean live = active || timer.isRunning();
             for (int i = 0; i < count; i++) {
-                int level = timer.isRunning() ? levels[i] : 4;
+                int level = live ? levels[i] : 4;
                 int h = Math.max(4, Math.min(getHeight() - 6, level));
-                g.setColor(timer.isRunning() ? Theme.ACCENT : Theme.SEPARATOR_STRONG);
+                g.setColor(live ? Theme.ACCENT : Theme.SEPARATOR_STRONG);
                 g.fillRoundRect(startX + i * (barWidth + gap), mid - h / 2, barWidth, h, barWidth, barWidth);
             }
             g.dispose();

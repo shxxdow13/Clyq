@@ -1,12 +1,16 @@
 package com.clyq.core;
 
+import java.io.Serializable;
+
 import com.clyq.interfaces.Storable;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Set;
 
-public class Group implements Storable {
+public class Group implements Serializable, Storable {
+    private static final long serialVersionUID = 1L;
+
     private String id;
     private String name;
     private String description;

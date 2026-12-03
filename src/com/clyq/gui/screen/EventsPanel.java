@@ -1,8 +1,9 @@
-package com.clyq.gui;
+package com.clyq.gui.screen;
 
 import com.clyq.core.DataManager;
 import com.clyq.core.Event;
 import com.clyq.core.User;
+import com.clyq.net.Actions;
 import com.clyq.gui.ui.*;
 import com.clyq.gui.ui.Button;
 import com.clyq.gui.ui.Icon;
@@ -126,9 +127,7 @@ public class EventsPanel extends Page implements Refreshable {
         if (me == null) {
             return;
         }
-        Event event = new Event("E" + System.currentTimeMillis(), name, description,
-                LocalDateTime.now().plusDays(days), location, me.getId());
-        DataManager.getInstance().addEvent(event);
+        Actions.createEvent(me.getId(), name, description, LocalDateTime.now().plusDays(days), location);
         refresh();
     }
 }

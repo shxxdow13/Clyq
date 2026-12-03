@@ -1,4 +1,4 @@
-package com.clyq.gui;
+package com.clyq.gui.screen;
 
 import com.clyq.ai.TrendingAnalyzer;
 import com.clyq.core.DataManager;

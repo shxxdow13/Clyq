@@ -1,11 +1,15 @@
 package com.clyq.core;
 
+import java.io.Serializable;
+
 import com.clyq.interfaces.Storable;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.*;
 
-public class Post implements Storable, Comparable<Post> {
+public class Post implements Serializable, Storable, Comparable<Post> {
+    private static final long serialVersionUID = 1L;
+
     private String id;
     private String authorId;
     private String content;

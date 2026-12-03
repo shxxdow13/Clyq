@@ -1,7 +1,10 @@
-package com.clyq.gui;
+package com.clyq.gui.screen;
+
+import com.clyq.gui.MainFrame;
 
 import com.clyq.core.DataManager;
 import com.clyq.core.User;
+import com.clyq.net.VoiceService;
 import com.clyq.gui.ui.*;
 import com.clyq.gui.ui.Button;
 import com.clyq.gui.ui.Icon;
@@ -199,6 +202,13 @@ public class DashboardPanel extends JPanel implements Refreshable {
             navigate("feed");
             refresh();
         });
+
+        // Live sync: whenever the hub pushes new data, refresh the visible
+        // screen and the unread badges immediately.
+        DataManager.getInstance().addListener(category -> SwingUtilities.invokeLater(() -> {
+            updateBadges();
+            refreshCurrent();
+        }));
     }
 
     private void buildScreens() {
@@ -265,6 +275,23 @@ public class DashboardPanel extends JPanel implements Refreshable {
         footerAvatar.seed(name);
         mobileAvatar.seed(name);
 
+        updateBadges();
+
+        for (JComponent screen : screens.values()) {
+            if (screen instanceof Refreshable refreshable) {
+                refreshable.refresh();
+            }
+        }
+        revalidate();
+        repaint();
+    }
+
+    /** Refreshes the unread counters in the sidebar and the mobile top bar. */
+    private void updateBadges() {
+        User user = DataManager.getInstance().getCurrentUser();
+        if (user == null) {
+            return;
+        }
         int unread = DataManager.getInstance().getUnreadNotificationCount(user.getId());
         sideNav.get("alerts").setBadge(unread);
         mobileBell.setBadge(unread);
@@ -275,14 +302,6 @@ public class DashboardPanel extends JPanel implements Refreshable {
         mobileBellBadge.setBackground(Theme.RED);
         mobileBellBadge.setForeground(Theme.CARD);
         mobileBellBadge.setHorizontalAlignment(SwingConstants.CENTER);
-
-        for (JComponent screen : screens.values()) {
-            if (screen instanceof Refreshable refreshable) {
-                refreshable.refresh();
-            }
-        }
-        revalidate();
-        repaint();
     }
 
     public void refreshCurrent() {
@@ -301,6 +320,7 @@ public class DashboardPanel extends JPanel implements Refreshable {
     }
 
     private void logout() {
+        VoiceService.get().shutdown();
         DataManager.getInstance().setCurrentUser(null);
         mainFrame.showLogin();
     }

@@ -42,3 +42,9 @@ out/
 
 # Local runtime data
 data/
+
+# Build helper list generated at compile time
+sources.txt
+
+# Local hub configuration (server=host:port)
+clyq.properties

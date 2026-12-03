@@ -1,10 +1,14 @@
 package com.clyq.core;
 
+import java.io.Serializable;
+
 import com.clyq.interfaces.Storable;
 import java.util.ArrayList;
 import java.util.List;
 
-public class WalkieTalkieChannel implements Storable {
+public class WalkieTalkieChannel implements Serializable, Storable {
+    private static final long serialVersionUID = 1L;
+
     private String id;
     private String name;
     private boolean isPrivate;

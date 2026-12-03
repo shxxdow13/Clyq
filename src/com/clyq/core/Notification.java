@@ -1,10 +1,14 @@
 package com.clyq.core;
 
+import java.io.Serializable;
+
 import com.clyq.interfaces.Storable;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-public class Notification implements Storable, Comparable<Notification> {
+public class Notification implements Serializable, Storable, Comparable<Notification> {
+    private static final long serialVersionUID = 1L;
+
     private String id;
     private String userId; 
     private String type; 

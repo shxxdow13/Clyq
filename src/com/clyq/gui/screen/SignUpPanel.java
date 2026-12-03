@@ -1,6 +1,9 @@
-package com.clyq.gui;
+package com.clyq.gui.screen;
+
+import com.clyq.gui.MainFrame;
 
 import com.clyq.core.*;
+import com.clyq.net.Auth;
 import com.clyq.gui.ui.*;
 import com.clyq.gui.ui.Button;
 import com.clyq.gui.ui.Icon;
@@ -157,14 +160,11 @@ public class SignUpPanel extends JPanel {
             return;
         }
 
-        DataManager.getInstance().addUser(newUser);
+        Auth.signup(newUser);
         statusLabel.setForeground(Theme.GREEN);
         statusLabel.setText("Account created. Taking you in...");
 
-        Timer timer = new Timer(750, e -> {
-            DataManager.getInstance().setCurrentUser(newUser);
-            mainFrame.showDashboard();
-        });
+        Timer timer = new Timer(750, e -> mainFrame.showDashboard());
         timer.setRepeats(false);
         timer.start();
     }

@@ -1,10 +1,14 @@
 package com.clyq.core;
 
+import java.io.Serializable;
+
 import com.clyq.interfaces.Storable;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 
-public class Message implements Storable {
+public class Message implements Serializable, Storable {
+    private static final long serialVersionUID = 1L;
+
     private String senderId;
     private String content;
     private LocalDateTime timestamp;

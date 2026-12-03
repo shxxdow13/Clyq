@@ -1,8 +1,9 @@
-package com.clyq.gui;
+package com.clyq.gui.screen;
 
 import com.clyq.ai.RecommendationEngine;
 import com.clyq.ai.SmartSearch;
 import com.clyq.core.*;
+import com.clyq.net.Actions;
 import com.clyq.gui.ui.*;
 import com.clyq.gui.ui.Button;
 import com.clyq.gui.ui.Icon;
@@ -191,9 +192,9 @@ public class ExplorePanel extends Page implements Refreshable {
                 return;
             }
             if (currentUser.isFollowing(person.getId())) {
-                DataManager.getInstance().unfollowUser(currentUser.getId(), person.getId());
+                Actions.unfollow(currentUser.getId(), person.getId());
             } else {
-                DataManager.getInstance().followUser(currentUser.getId(), person.getId());
+                Actions.follow(currentUser.getId(), person.getId());
             }
             refresh();
         });

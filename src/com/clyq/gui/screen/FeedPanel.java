@@ -1,10 +1,11 @@
-package com.clyq.gui;
+package com.clyq.gui.screen;
 
 import com.clyq.ai.ContentModerator;
 import com.clyq.ai.RecommendationEngine;
 import com.clyq.ai.TrendingAnalyzer;
 import com.clyq.core.*;
 import com.clyq.core.Event;
+import com.clyq.net.Actions;
 import com.clyq.gui.ui.*;
 import com.clyq.gui.ui.Button;
 import com.clyq.gui.ui.Icon;
@@ -142,8 +143,7 @@ public class FeedPanel extends Page implements Refreshable {
         if (currentUser == null) {
             return;
         }
-        Post post = new Post("P" + System.currentTimeMillis(), currentUser.getId(), content);
-        DataManager.getInstance().addPost(post);
+        Actions.createPost(currentUser.getId(), content);
         composer.setText("");
         composerStatus.setForeground(Theme.GREEN);
         composerStatus.setText("Posted just now.");
@@ -275,16 +275,7 @@ public class FeedPanel extends Page implements Refreshable {
         if (currentUser == null) {
             return;
         }
-        if (post.isLikedBy(currentUser.getId())) {
-            post.removeLike(currentUser.getId());
-        } else {
-            post.addLike(currentUser.getId());
-            if (!post.getAuthorId().equals(currentUser.getId())) {
-                DataManager.getInstance().addNotification(new Notification("N" + System.nanoTime(),
-                        post.getAuthorId(), "LIKE", currentUser.getName() + " liked your post", post.getId()));
-            }
-        }
-        DataManager.getInstance().savePosts();
+        Actions.toggleLike(post.getId(), currentUser.getId());
         refresh();
     }
 
@@ -298,19 +289,14 @@ public class FeedPanel extends Page implements Refreshable {
         if (text == null || text.isBlank()) {
             return;
         }
-        Comment comment = new Comment("C" + System.nanoTime(), post.getId(), currentUser.getId(), text.trim());
-        DataManager.getInstance().addComment(post.getId(), comment);
-        if (!post.getAuthorId().equals(currentUser.getId())) {
-            DataManager.getInstance().addNotification(new Notification("N" + System.nanoTime(),
-                    post.getAuthorId(), "COMMENT", currentUser.getName() + " commented on your post", post.getId()));
-        }
+        Actions.commentOnPost(post.getId(), currentUser.getId(), text.trim());
         refresh();
     }
 
     private void deletePost(Post post) {
         if (Dialogs.confirm(this, "Delete this post?", "This removes the post and its comments from your feed.",
                 "Delete", true)) {
-            DataManager.getInstance().deletePost(post.getId());
+            Actions.deletePost(post.getId());
             refresh();
         }
     }
@@ -341,7 +327,7 @@ public class FeedPanel extends Page implements Refreshable {
             row.add(copy, BorderLayout.CENTER);
             Button follow = new Button("Follow", Button.Variant.SOFT).compact(true);
             follow.addActionListener(e -> {
-                DataManager.getInstance().followUser(user.getId(), person.getId());
+                Actions.follow(user.getId(), person.getId());
                 refresh();
             });
             row.add(follow, BorderLayout.EAST);
