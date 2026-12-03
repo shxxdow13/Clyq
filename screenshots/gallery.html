@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Clyq — UI Tour</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 32px; background: #0d1117; color: #e6edf3; font-family: "Segoe UI", system-ui, sans-serif; }
+  h1 { margin: 0 0 6px; font-size: 30px; letter-spacing: .5px; }
+  h1 span { color: #6ee7ff; }
+  .sub { color: #8b949e; margin: 0 0 28px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px; }
+  figure { margin: 0; background: #161b22; border: 1px solid #30363d; border-radius: 12px; overflow: hidden; }
+  figure img { display: block; width: 100%; height: auto; border-bottom: 1px solid #30363d; }
+  figcaption { padding: 12px 16px 16px; }
+  figcaption b { display: block; font-size: 15px; margin-bottom: 4px; }
+  figcaption span { color: #8b949e; font-size: 13px; line-height: 1.45; }
+</style>
+</head>
+<body>
+  <h1>Cly<span>q</span> — UI Tour</h1>
+  <p class="sub">Screenshots from the live Swing app running locally (logged in as <code>v</code>).</p>
+  <div class="grid">
+    <figure>
+      <img src="login.png" alt="Clyq login screen">
+      <figcaption><b>Login</b><span>Dark-themed sign-in with demo hint: aarav@bits-dubai.ac.ae / pass123, plus Create Account.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="dashboard.png" alt="Clyq feed">
+      <figcaption><b>Feed (home)</b><span>Welcome header, logout, and tab bar: Feed, Explore, Alerts, Discover, Groups, Events, Chat, Walkie-Talkie, Profile. Shows Campus Events cards.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="explore.png" alt="Clyq explore people">
+      <figcaption><b>Explore</b><span>Discover People: user cards with name, email, role, interests, follower/following counts.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="discover.png" alt="Clyq discover">
+      <figcaption><b>Discover</b><span>Followers, trending hashtags, and “Most Active Users” leaderboard.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="groups.png" alt="Clyq groups">
+      <figcaption><b>Groups</b><span>Campus groups/clubs such as Flummoxed (Quiz Club) and Trebel (Music Club) with member counts.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="events.png" alt="Clyq events">
+      <figcaption><b>Events</b><span>Campus Events list: Sports Festival, BITS Tech Fest, Jashn 2025, with dates and venues.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="walkietalkie.png" alt="Clyq walkie talkie">
+      <figcaption><b>Walkie-Talkie</b><span>Passcode-protected private channels; select a channel to start.</span></figcaption>
+    </figure>
+    <figure>
+      <img src="profile.png" alt="Clyq profile">
+      <figcaption><b>Profile</b><span>Your bio, followers/following, interests, groups, events, and edit profile option.</span></figcaption>
+    </figure>
+  </div>
+</body>
+</html>
