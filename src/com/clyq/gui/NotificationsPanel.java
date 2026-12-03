@@ -1,149 +1,150 @@
 package com.clyq.gui;
 
-import com.clyq.core.*;
-import com.clyq.gui.components.*;
+import com.clyq.core.DataManager;
+import com.clyq.core.Notification;
+import com.clyq.core.User;
+import com.clyq.gui.ui.*;
+import com.clyq.gui.ui.Button;
+import com.clyq.gui.ui.Icon;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
-public class NotificationsPanel extends ModernPanel {
-    private JPanel notificationsContainer;
-    private JLabel titleLabel;
+/** Notifications presented as calm, scannable activity rows. */
+public class NotificationsPanel extends Page implements Refreshable {
+    private final JPanel list;
 
     public NotificationsPanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(new EmptyBorder(15, 15, 15, 15));
+        super("Notifications", "Everything that needs your attention.");
+        Button markRead = new Button("Mark all read", Button.Variant.SECONDARY);
+        markRead.addActionListener(e -> markAllAsRead());
+        actions(markRead);
 
-        
-        JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setOpaque(false);
-
-        titleLabel = new JLabel("Notifications");
-        titleLabel.setFont(ModernTheme.FONT_HEADER);
-        titleLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        headerPanel.add(titleLabel, BorderLayout.WEST);
-
-        ModernButton markReadButton = new ModernButton("Mark all as read");
-        markReadButton.addActionListener(e -> markAllAsRead());
-        headerPanel.add(markReadButton, BorderLayout.EAST);
-
-        add(headerPanel, BorderLayout.NORTH);
-
-        
-        notificationsContainer = new JPanel();
-        notificationsContainer.setLayout(new BoxLayout(notificationsContainer, BoxLayout.Y_AXIS));
-        notificationsContainer.setOpaque(false);
-
-        JScrollPane scrollPane = new JScrollPane(notificationsContainer);
-        scrollPane.setOpaque(false);
-        scrollPane.getViewport().setOpaque(false);
-        scrollPane.setBorder(null);
-        add(scrollPane, BorderLayout.CENTER);
-
+        list = UI.vbox(0);
+        list.setBorder(new EmptyBorder(2, 0, 10, 0));
+        body(Scroll.of(list));
         refresh();
     }
 
     private void markAllAsRead() {
-        User currentUser = DataManager.getInstance().getCurrentUser();
-        if (currentUser != null) {
-            List<Notification> notifs = DataManager.getInstance().getNotificationsForUser(currentUser.getId());
-            for (Notification n : notifs) {
-                if (!n.isRead()) {
-                    DataManager.getInstance().markNotificationRead(n.getId());
-                }
-            }
-            refresh();
+        User me = DataManager.getInstance().getCurrentUser();
+        if (me == null) {
+            return;
         }
+        for (Notification notification : DataManager.getInstance().getNotificationsForUser(me.getId())) {
+            if (!notification.isRead()) {
+                DataManager.getInstance().markNotificationRead(notification.getId());
+            }
+        }
+        refresh();
     }
 
+    @Override
     public void refresh() {
-        notificationsContainer.removeAll();
-
-        User currentUser = DataManager.getInstance().getCurrentUser();
-        if (currentUser == null)
+        User me = DataManager.getInstance().getCurrentUser();
+        if (me == null) {
             return;
-
-        List<Notification> notifications = DataManager.getInstance().getNotificationsForUser(currentUser.getId());
-        long unreadCount = DataManager.getInstance().getUnreadNotificationCount(currentUser.getId());
-
-        titleLabel.setText("Notifications" + (unreadCount > 0 ? " (" + unreadCount + ")" : ""));
+        }
+        list.removeAll();
+        List<Notification> notifications = DataManager.getInstance().getNotificationsForUser(me.getId());
+        int unread = DataManager.getInstance().getUnreadNotificationCount(me.getId());
+        subtitle(unread > 0 ? unread + " unread Â· you're all caught up otherwise."
+                : "You're all caught up.");
 
         if (notifications.isEmpty()) {
-            JLabel emptyLabel = new JLabel("No notifications yet.");
-            emptyLabel.setFont(ModernTheme.FONT_REGULAR);
-            emptyLabel.setForeground(ModernTheme.TEXT_DARK);
-            emptyLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-            notificationsContainer.add(Box.createVerticalStrut(50));
-            notificationsContainer.add(emptyLabel);
+            list.add(UI.emptyState(Icon.Glyph.BELL, "No notifications yet",
+                    "Likes, comments and follows will show up here."));
         } else {
-            for (Notification notif : notifications) {
-                JPanel notifCard = createNotificationCard(notif);
-                notificationsContainer.add(notifCard);
-                notificationsContainer.add(Box.createVerticalStrut(10));
+            for (Notification notification : notifications) {
+                list.add(notificationCard(notification));
+                list.add(UI.gap(10));
             }
         }
-
-        notificationsContainer.revalidate();
-        notificationsContainer.repaint();
+        list.revalidate();
+        list.repaint();
     }
 
-    private JPanel createNotificationCard(Notification notif) {
-        JPanel card = new ModernPanel();
-        card.setLayout(new BorderLayout(15, 10));
-
-        
-        if (!notif.isRead()) {
-            card.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(ModernTheme.ACCENT, 1),
-                    new EmptyBorder(15, 15, 15, 15)));
-        } else {
-            card.setBorder(BorderFactory.createCompoundBorder(
-                    BorderFactory.createLineBorder(ModernTheme.BORDER, 1),
-                    new EmptyBorder(15, 15, 15, 15)));
+    private JComponent notificationCard(Notification notification) {
+        boolean unread = !notification.isRead();
+        Surface card = UI.card();
+        if (unread) {
+            card.border(Theme.ACCENT);
         }
-        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 80));
+        card.setLayout(new BorderLayout(14, 0));
+        card.setBorder(new EmptyBorder(15, 16, 15, 16));
+        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 82));
+        card.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
 
-        
-        String icon = "🔔";
-        switch (notif.getType()) {
-            case "LIKE":
-                icon = "❤️";
-                break;
-            case "COMMENT":
-                icon = "💬";
-                break;
-            case "FOLLOW":
-                icon = "👤";
-                break;
-            case "MENTION":
-                icon = "@";
-                break;
+        Icon.Glyph glyph;
+        Color tint;
+        Color ink;
+        String kind;
+        switch (notification.getType()) {
+            case "LIKE" -> {
+                glyph = Icon.Glyph.HEART;
+                tint = Theme.PINK_SOFT;
+                ink = Theme.PINK;
+                kind = "Like";
+            }
+            case "COMMENT" -> {
+                glyph = Icon.Glyph.COMMENT;
+                tint = Theme.ACCENT_SOFT;
+                ink = Theme.ACCENT;
+                kind = "Comment";
+            }
+            case "FOLLOW" -> {
+                glyph = Icon.Glyph.PERSON;
+                tint = Theme.GREEN_SOFT;
+                ink = Theme.GREEN;
+                kind = "Follow";
+            }
+            case "MENTION" -> {
+                glyph = Icon.Glyph.SPARKLES;
+                tint = Theme.PURPLE_SOFT;
+                ink = Theme.PURPLE;
+                kind = "Mention";
+            }
+            default -> {
+                glyph = Icon.Glyph.BELL;
+                tint = Theme.ORANGE_SOFT;
+                ink = Theme.ORANGE;
+                kind = "Activity";
+            }
         }
+        card.add(UI.iconTile(glyph, tint, ink, 42), BorderLayout.WEST);
 
-        JLabel iconLabel = new JLabel(icon);
-        iconLabel.setFont(new Font("Segoe UI Emoji", Font.PLAIN, 24));
-        iconLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        card.add(iconLabel, BorderLayout.WEST);
+        JPanel copy = UI.vbox(3);
+        JLabel message = new JLabel(notification.getMessage());
+        message.setFont(unread ? Theme.BODY_MEDIUM : Theme.BODY);
+        message.setForeground(Theme.TEXT);
+        copy.add(message);
+        JLabel meta = UI.label(kind + " Â· "
+                + notification.getTimestamp().format(DateTimeFormatter.ofPattern("MMM d, HH:mm")),
+                Theme.FOOTNOTE, Theme.TEXT_TERTIARY);
+        copy.add(meta);
+        card.add(copy, BorderLayout.CENTER);
 
-        
-        JPanel contentPanel = new JPanel(new BorderLayout(0, 5));
-        contentPanel.setOpaque(false);
+        JPanel right = UI.hboxRight(6);
+        if (unread) {
+            right.add(new Pill("New", Theme.ACCENT, Theme.ACCENT_SOFT));
+        }
+        card.add(right, BorderLayout.EAST);
 
-        JLabel messageLabel = new JLabel(notif.getMessage());
-        messageLabel.setFont(notif.isRead() ? ModernTheme.FONT_REGULAR : ModernTheme.FONT_BOLD);
-        messageLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        contentPanel.add(messageLabel, BorderLayout.CENTER);
-
-        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MMM dd, HH:mm");
-        JLabel timeLabel = new JLabel(notif.getTimestamp().format(formatter));
-        timeLabel.setFont(ModernTheme.FONT_SMALL);
-        timeLabel.setForeground(ModernTheme.TEXT_DARK);
-        contentPanel.add(timeLabel, BorderLayout.SOUTH);
-
-        card.add(contentPanel, BorderLayout.CENTER);
-
+        card.addMouseListener(new MouseAdapter() {
+            @Override
+            public void mouseClicked(MouseEvent e) {
+                if (!notification.isRead()) {
+                    DataManager.getInstance().markNotificationRead(notification.getId());
+                    refresh();
+                }
+            }
+        });
         return card;
     }
 }
+

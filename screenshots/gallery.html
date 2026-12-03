@@ -16,43 +16,114 @@
   figcaption { padding: 12px 16px 16px; }
   figcaption b { display: block; font-size: 15px; margin-bottom: 4px; }
   figcaption span { color: #8b949e; font-size: 13px; line-height: 1.45; }
+  .breakpoints { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 16px; padding: 0 16px 16px; }
+  .breakpoint { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; overflow: hidden; }
+  .breakpoint img { display: block; width: 100%; height: auto; }
+  .breakpoint label { display: block; padding: 8px 12px; font-size: 11px; font-weight: 600; color: #6ee7ff; text-transform: uppercase; letter-spacing: .5px; background: #161b22; border-top: 1px solid #30363d; }
 </style>
 </head>
 <body>
   <h1>Cly<span>q</span> — UI Tour</h1>
-  <p class="sub">Screenshots from the live Swing app running locally (logged in as <code>v</code>).</p>
+  <p class="sub">Screenshots from the live Swing app running locally (logged in as <code>aarav@bits-dubai.ac.ae</code> / <code>pass123</code>). Each screen shown at Desktop (1280×860), Tablet (900×820), and Mobile (420×820).</p>
   <div class="grid">
     <figure>
-      <img src="login.png" alt="Clyq login screen">
-      <figcaption><b>Login</b><span>Dark-themed sign-in with demo hint: aarav@bits-dubai.ac.ae / pass123, plus Create Account.</span></figcaption>
+      <img src="login-desktop.png" alt="Clyq login desktop">
+      <figcaption><b>Login</b><span>Dark-themed sign-in with demo hint, seeded credentials, and Try demo button.</span></figcaption>
+      <div class="breakpoints">
+        <div class="breakpoint"><img src="login-desktop.png" alt="Desktop"><label>Desktop</label></div>
+        <div class="breakpoint"><img src="login-tablet.png" alt="Tablet"><label>Tablet</label></div>
+        <div class="breakpoint"><img src="login-mobile.png" alt="Mobile"><label>Mobile</label></div>
+      </div>
     </figure>
     <figure>
-      <img src="dashboard.png" alt="Clyq feed">
-      <figcaption><b>Feed (home)</b><span>Welcome header, logout, and tab bar: Feed, Explore, Alerts, Discover, Groups, Events, Chat, Walkie-Talkie, Profile. Shows Campus Events cards.</span></figcaption>
+      <img src="signup-desktop.png" alt="Clyq signup desktop">
+      <figcaption><b>Sign Up</b><span>Clean registration form with avatar preview, role selector, and validation.</span></figcaption>
+      <div class="breakpoints">
+        <div class="breakpoint"><img src="signup-desktop.png" alt="Desktop"><label>Desktop</label></div>
+        <div class="breakpoint"><img src="signup-tablet.png" alt="Tablet"><label>Tablet</label></div>
+        <div class="breakpoint"><img src="signup-mobile.png" alt="Mobile"><label>Mobile</label></div>
+      </div>
     </figure>
     <figure>
-      <img src="explore.png" alt="Clyq explore people">
-      <figcaption><b>Explore</b><span>Discover People: user cards with name, email, role, interests, follower/following counts.</span></figcaption>
+      <img src="feed-desktop.png" alt="Clyq feed desktop">
+      <figcaption><b>Home (Feed)</b><span>Composer card, infinite feed with reactions, comments, and right rail (suggestions, trends, events).</span></figcaption>
+      <div class="breakpoints">
+        <div class="breakpoint"><img src="feed-desktop.png" alt="Desktop"><label>Desktop</label></div>
+        <div class="breakpoint"><img src="feed-tablet.png" alt="Tablet"><label>Tablet</label></div>
+        <div class="breakpoint"><img src="feed-mobile.png" alt="Mobile"><label>Mobile</label></div>
+      </div>
     </figure>
     <figure>
-      <img src="discover.png" alt="Clyq discover">
-      <figcaption><b>Discover</b><span>Followers, trending hashtags, and “Most Active Users” leaderboard.</span></figcaption>
+      <img src="explore-desktop.png" alt="Clyq explore desktop">
+      <figcaption><b>Explore</b><span>Searchable people directory with smart suggestions, interest chips, and follow actions.</span></figcaption>
+      <div class="breakpoints">
+        <div class="breakpoint"><img src="explore-desktop.png" alt="Desktop"><label>Desktop</label></div>
+        <div class="breakpoint"><img src="explore-tablet.png" alt="Tablet"><label>Tablet</label></div>
+        <div class="breakpoint"><img src="explore-mobile.png" alt="Mobile"><label>Mobile</label></div>
+      </div>
     </figure>
     <figure>
-      <img src="groups.png" alt="Clyq groups">
-      <figcaption><b>Groups</b><span>Campus groups/clubs such as Flummoxed (Quiz Club) and Trebel (Music Club) with member counts.</span></figcaption>
+      <img src="discover-desktop.png" alt="Clyq discover desktop">
+      <figcaption><b>Discover</b><span>Stat cards, trending hashtags leaderboard, and most active users with rank badges.</span></figcaption>
+      <div class="breakpoints">
+        <div class="breakpoint"><img src="discover-desktop.png" alt="Desktop"><label>Desktop</label></div>
+        <div class="breakpoint"><img src="discover-tablet.png" alt="Tablet"><label>Tablet</label></div>
+        <div class="breakpoint"><img src="discover-mobile.png" alt="Mobile"><label>Mobile</label></div>
+      </div>
     </figure>
     <figure>
-      <img src="events.png" alt="Clyq events">
-      <figcaption><b>Events</b><span>Campus Events list: Sports Festival, BITS Tech Fest, Jashn 2025, with dates and venues.</span></figcaption>
+      <img src="groups-desktop.png" alt="Clyq groups desktop">
+      <figcaption><b>Groups</b><span>Campus clubs with member counts, role badges, join requests, and council management dialogs.</span></figcaption>
+      <div class="breakpoints">
+        <div class="breakpoint"><img src="groups-desktop.png" alt="Desktop"><label>Desktop</label></div>
+        <div class="breakpoint"><img src="groups-tablet.png" alt="Tablet"><label>Tablet</label></div>
+        <div class="breakpoint"><img src="groups-mobile.png" alt="Mobile"><label>Mobile</label></div>
+      </div>
     </figure>
     <figure>
-      <img src="walkietalkie.png" alt="Clyq walkie talkie">
-      <figcaption><b>Walkie-Talkie</b><span>Passcode-protected private channels; select a channel to start.</span></figcaption>
+      <img src="events-desktop.png" alt="Clyq events desktop">
+      <figcaption><b>Events</b><span>Responsive card grid with date badges, location pills, and New event composer.</span></figcaption>
+      <div class="breakpoints">
+        <div class="breakpoint"><img src="events-desktop.png" alt="Desktop"><label>Desktop</label></div>
+        <div class="breakpoint"><img src="events-tablet.png" alt="Tablet"><label>Tablet</label></div>
+        <div class="breakpoint"><img src="events-mobile.png" alt="Mobile"><label>Mobile</label></div>
+      </div>
     </figure>
     <figure>
-      <img src="profile.png" alt="Clyq profile">
-      <figcaption><b>Profile</b><span>Your bio, followers/following, interests, groups, events, and edit profile option.</span></figcaption>
+      <img src="chat-desktop.png" alt="Clyq chat desktop">
+      <figcaption><b>Messages</b><span>Campus-wide conversation with aligned bubbles, timestamps, and bottom composer.</span></figcaption>
+      <div class="breakpoints">
+        <div class="breakpoint"><img src="chat-desktop.png" alt="Desktop"><label>Desktop</label></div>
+        <div class="breakpoint"><img src="chat-tablet.png" alt="Tablet"><label>Tablet</label></div>
+        <div class="breakpoint"><img src="chat-mobile.png" alt="Mobile"><label>Mobile</label></div>
+      </div>
+    </figure>
+    <figure>
+      <img src="radio-desktop.png" alt="Clyq walkie-talkie desktop">
+      <figcaption><b>Walkie-Talkie</b><span>Channel sidebar with lock icons, invite codes, and a tactile hold-to-talk stage with waveform.</span></figcaption>
+      <div class="breakpoints">
+        <div class="breakpoint"><img src="radio-desktop.png" alt="Desktop"><label>Desktop</label></div>
+        <div class="breakpoint"><img src="radio-tablet.png" alt="Tablet"><label>Tablet</label></div>
+        <div class="breakpoint"><img src="radio-mobile.png" alt="Mobile"><label>Mobile</label></div>
+      </div>
+    </figure>
+    <figure>
+      <img src="alerts-desktop.png" alt="Clyq notifications desktop">
+      <figcaption><b>Notifications</b><span>Typed activity cards (like, comment, follow, mention) with unread emphasis and mark-all-read.</span></figcaption>
+      <div class="breakpoints">
+        <div class="breakpoint"><img src="alerts-desktop.png" alt="Desktop"><label>Desktop</label></div>
+        <div class="breakpoint"><img src="alerts-tablet.png" alt="Tablet"><label>Tablet</label></div>
+        <div class="breakpoint"><img src="alerts-mobile.png" alt="Mobile"><label>Mobile</label></div>
+      </div>
+    </figure>
+    <figure>
+      <img src="profile-desktop.png" alt="Clyq profile desktop">
+      <figcaption><b>Profile</b><span>Avatar header, stat chips, segmented posts/interests tabs, bio editor, and interest management.</span></figcaption>
+      <div class="breakpoints">
+        <div class="breakpoint"><img src="profile-desktop.png" alt="Desktop"><label>Desktop</label></div>
+        <div class="breakpoint"><img src="profile-tablet.png" alt="Tablet"><label>Tablet</label></div>
+        <div class="breakpoint"><img src="profile-mobile.png" alt="Mobile"><label>Mobile</label></div>
+      </div>
     </figure>
   </div>
 </body>

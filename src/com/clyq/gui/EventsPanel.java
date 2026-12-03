@@ -2,7 +2,10 @@ package com.clyq.gui;
 
 import com.clyq.core.DataManager;
 import com.clyq.core.Event;
-import com.clyq.gui.components.*;
+import com.clyq.core.User;
+import com.clyq.gui.ui.*;
+import com.clyq.gui.ui.Button;
+import com.clyq.gui.ui.Icon;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
@@ -11,145 +14,122 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.List;
 
-public class EventsPanel extends ModernPanel {
-    private JPanel eventsContainer;
+/** Upcoming campus events as a responsive card grid. */
+public class EventsPanel extends Page implements Refreshable {
+    private final ResponsiveGrid grid;
 
     public EventsPanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(new EmptyBorder(15, 15, 15, 15));
+        super("Events", "What's happening on campus, all in one place.");
+        Button post = new Button("New event", Button.Variant.PRIMARY, Icon.Glyph.PLUS);
+        post.addActionListener(e -> postEvent());
+        actions(post);
 
-        
-        JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setOpaque(false);
-
-        JLabel titleLabel = new JLabel("Campus Events");
-        titleLabel.setFont(ModernTheme.FONT_HEADER);
-        titleLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        headerPanel.add(titleLabel, BorderLayout.WEST);
-
-        ModernButton postButton = new ModernButton("Post Event");
-        postButton.addActionListener(e -> postEvent());
-        headerPanel.add(postButton, BorderLayout.EAST);
-
-        add(headerPanel, BorderLayout.NORTH);
-
-        
-        eventsContainer = new JPanel();
-        eventsContainer.setLayout(new BoxLayout(eventsContainer, BoxLayout.Y_AXIS));
-        eventsContainer.setOpaque(false);
-
-        JScrollPane scrollPane = new JScrollPane(eventsContainer);
-        scrollPane.setOpaque(false);
-        scrollPane.getViewport().setOpaque(false);
-        scrollPane.setBorder(null);
-        add(scrollPane, BorderLayout.CENTER);
-
+        grid = new ResponsiveGrid(320, 2, 14);
+        JPanel wrap = UI.vbox(0);
+        wrap.setBorder(new EmptyBorder(2, 0, 12, 0));
+        wrap.add(grid);
+        body(Scroll.of(wrap));
         refresh();
     }
 
+    @Override
     public void refresh() {
-        eventsContainer.removeAll();
+        grid.removeAll();
         List<Event> events = new ArrayList<>(DataManager.getInstance().getEvents());
-
         if (events.isEmpty()) {
-            JLabel emptyLabel = new JLabel("No upcoming events.");
-            emptyLabel.setForeground(ModernTheme.TEXT_DARK);
-            emptyLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-            eventsContainer.add(Box.createVerticalStrut(20));
-            eventsContainer.add(emptyLabel);
+            grid.add(UI.emptyState(Icon.Glyph.CALENDAR, "Nothing scheduled",
+                    "Post the first event for your campus."));
         } else {
-            for (Event e : events) {
-                JPanel eventCard = createEventCard(e);
-                eventsContainer.add(eventCard);
-                eventsContainer.add(Box.createVerticalStrut(10));
+            for (Event event : events) {
+                grid.add(eventCard(event));
             }
         }
-        eventsContainer.revalidate();
-        eventsContainer.repaint();
+        grid.revalidate();
+        grid.repaint();
     }
 
-    private JPanel createEventCard(Event e) {
-        JPanel card = new ModernPanel();
-        card.setLayout(new BorderLayout(15, 10));
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(ModernTheme.BORDER, 1),
-                new EmptyBorder(10, 10, 10, 10)));
-        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 100));
+    private JComponent eventCard(Event event) {
+        Surface card = UI.card();
+        card.setLayout(new BorderLayout(0, 12));
+        card.setBorder(new EmptyBorder(18, 18, 16, 18));
+        card.setMinimumSize(new Dimension(0, 180));
 
-        
-        JPanel datePanel = new JPanel(new GridLayout(2, 1));
-        datePanel.setOpaque(false);
-        datePanel.setPreferredSize(new Dimension(60, 60));
+        JPanel head = new JPanel(new BorderLayout(14, 0));
+        head.setOpaque(false);
 
-        JLabel monthLabel = new JLabel(e.getDateTime().getMonth().name().substring(0, 3));
-        monthLabel.setFont(ModernTheme.FONT_BOLD);
-        monthLabel.setForeground(ModernTheme.ACCENT);
-        monthLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        Surface date = new Surface(Theme.ACCENT_SOFT, Theme.RADIUS_M);
+        date.setLayout(new GridLayout(2, 1));
+        date.setPreferredSize(new Dimension(58, 62));
+        JLabel month = UI.label(event.getDateTime().getMonth().name().substring(0, 3), Theme.SMALL_MEDIUM,
+                Theme.ACCENT);
+        JLabel day = UI.label(String.valueOf(event.getDateTime().getDayOfMonth()), Theme.TITLE, Theme.ACCENT);
+        month.setHorizontalAlignment(SwingConstants.CENTER);
+        day.setHorizontalAlignment(SwingConstants.CENTER);
+        date.add(month);
+        date.add(day);
+        head.add(date, BorderLayout.WEST);
 
-        JLabel dayLabel = new JLabel(String.valueOf(e.getDateTime().getDayOfMonth()));
-        dayLabel.setFont(ModernTheme.FONT_HEADER);
-        dayLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        dayLabel.setHorizontalAlignment(SwingConstants.CENTER);
+        JPanel copy = UI.vbox(3);
+        copy.add(UI.label(event.getName(), Theme.HEADLINE, Theme.TEXT));
+        User organizer = DataManager.getInstance().getUserById(event.getOrganizerId());
+        String host = organizer == null ? "Campus" : "Hosted by " + organizer.getName();
+        copy.add(UI.label(host, Theme.FOOTNOTE, Theme.TEXT_TERTIARY));
+        JLabel when = UI.label(event.getDateTime().format(DateTimeFormatter.ofPattern("EEE Â· HH:mm")),
+                Theme.SMALL_MEDIUM, Theme.ACCENT);
+        copy.add(when);
+        head.add(copy, BorderLayout.CENTER);
+        card.add(head, BorderLayout.NORTH);
 
-        datePanel.add(monthLabel);
-        datePanel.add(dayLabel);
-        card.add(datePanel, BorderLayout.WEST);
+        String description = event.getDescription() == null || event.getDescription().isBlank()
+                ? "More details coming soon."
+                : event.getDescription();
+        WrapLabel desc = new WrapLabel(description);
+        desc.font(Theme.SMALL);
+        desc.color(Theme.TEXT_SECONDARY);
+        card.add(desc, BorderLayout.CENTER);
 
-        
-        JPanel infoPanel = new JPanel();
-        infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.Y_AXIS));
-        infoPanel.setOpaque(false);
-
-        JLabel nameLabel = new JLabel(e.getName());
-        nameLabel.setFont(ModernTheme.FONT_BOLD);
-        nameLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        infoPanel.add(nameLabel);
-
-        JLabel locLabel = new JLabel("📍 " + e.getLocation());
-        locLabel.setFont(ModernTheme.FONT_SMALL);
-        locLabel.setForeground(ModernTheme.TEXT_DARK);
-        infoPanel.add(locLabel);
-
-        JLabel timeLabel = new JLabel("🕒 " + e.getDateTime().format(DateTimeFormatter.ofPattern("HH:mm")));
-        timeLabel.setFont(ModernTheme.FONT_SMALL);
-        timeLabel.setForeground(ModernTheme.TEXT_DARK);
-        infoPanel.add(timeLabel);
-
-        card.add(infoPanel, BorderLayout.CENTER);
-
-        
-        JLabel descLabel = new JLabel(e.getDescription());
-        descLabel.setFont(ModernTheme.FONT_REGULAR);
-        descLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        card.add(descLabel, BorderLayout.SOUTH);
-
+        JPanel footer = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+        footer.setOpaque(false);
+        Pill where = new Pill("  " + event.getLocation(), Theme.TEXT_SECONDARY, Theme.HOVER);
+        footer.add(where);
+        Button view = new Button("Details", Button.Variant.GHOST).compact(true);
+        view.addActionListener(e -> Dialogs.alert(this, event.getName(),
+                event.getDescription() + "\n\n" + event.getLocation() + " Â· "
+                        + event.getDateTime().format(DateTimeFormatter.ofPattern("EEEE, MMM d 'at' HH:mm"))));
+        footer.add(view);
+        card.add(footer, BorderLayout.SOUTH);
         return card;
     }
 
     private void postEvent() {
-        String name = JOptionPane.showInputDialog(this, "Event Name:");
-        if (name != null && !name.trim().isEmpty()) {
-            String desc = JOptionPane.showInputDialog(this, "Description:");
-            String loc = JOptionPane.showInputDialog(this, "Location:");
-
-            
-            String daysStr = JOptionPane.showInputDialog(this, "Days from now (e.g. 1, 2):");
-            int days = 1;
-            try {
-                days = Integer.parseInt(daysStr);
-            } catch (Exception ex) {
-            }
-
-            Event e = new Event(
-                    "E" + System.currentTimeMillis(),
-                    name,
-                    desc != null ? desc : "",
-                    LocalDateTime.now().plusDays(days),
-                    loc != null ? loc : "TBD",
-                    DataManager.getInstance().getCurrentUser().getId());
-
-            DataManager.getInstance().addEvent(e);
-            refresh();
+        String[] values = Dialogs.form(this, "New event", "Put it on the campus calendar.",
+                new String[] { "Event name", "Description", "Location", "Days from now" },
+                new String[] { "e.g. Design Night", "What should people expect?", "e.g. Student Hub",
+                        "1" },
+                new String[] { "", "", "", "1" });
+        if (values == null) {
+            return;
         }
+        String name = values[0].trim();
+        if (name.isEmpty()) {
+            Dialogs.alert(this, "Name required", "Give your event a name to continue.");
+            return;
+        }
+        String description = values[1].trim();
+        String location = values[2].trim().isEmpty() ? "TBD" : values[2].trim();
+        int days = 1;
+        try {
+            days = Math.max(0, Integer.parseInt(values[3].trim()));
+        } catch (NumberFormatException ignored) {
+        }
+        User me = DataManager.getInstance().getCurrentUser();
+        if (me == null) {
+            return;
+        }
+        Event event = new Event("E" + System.currentTimeMillis(), name, description,
+                LocalDateTime.now().plusDays(days), location, me.getId());
+        DataManager.getInstance().addEvent(event);
+        refresh();
     }
 }
+

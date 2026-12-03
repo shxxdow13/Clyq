@@ -3,138 +3,158 @@ package com.clyq.gui;
 import com.clyq.core.DataManager;
 import com.clyq.core.Message;
 import com.clyq.core.User;
-import com.clyq.gui.components.*;
+import com.clyq.gui.ui.*;
+import com.clyq.gui.ui.Button;
+import com.clyq.gui.ui.Icon;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
 import java.time.format.DateTimeFormatter;
 
-public class ChatPanel extends ModernPanel {
-    private JPanel chatContainer;
-    private ModernTextField messageField;
+/** The single, campus-wide conversation. */
+public class ChatPanel extends Page implements Refreshable {
+    private final JPanel messages;
+    private final JScrollPane messageScroll;
+    private final Field composer;
+    private final JLabel hint;
 
     public ChatPanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(new EmptyBorder(15, 15, 15, 15));
+        super("Messages", "One conversation for everyone on campus.");
 
-        
-        JLabel titleLabel = new JLabel("Campus Chat");
-        titleLabel.setFont(ModernTheme.FONT_HEADER);
-        titleLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        add(titleLabel, BorderLayout.NORTH);
+        messages = UI.vbox(0);
+        messages.setBorder(new EmptyBorder(18, 18, 10, 18));
+        messageScroll = Scroll.of(messages);
 
-        
-        chatContainer = new JPanel();
-        chatContainer.setLayout(new BoxLayout(chatContainer, BoxLayout.Y_AXIS));
-        chatContainer.setOpaque(false);
+        Surface card = UI.card();
+        card.setLayout(new BorderLayout());
+        card.setBorder(new EmptyBorder(0, 0, 14, 0));
+        card.add(messageScroll, BorderLayout.CENTER);
 
-        JScrollPane scrollPane = new JScrollPane(chatContainer);
-        scrollPane.setOpaque(false);
-        scrollPane.getViewport().setOpaque(false);
-        scrollPane.setBorder(null);
-        add(scrollPane, BorderLayout.CENTER);
+        JPanel input = new JPanel(new BorderLayout(10, 0));
+        input.setOpaque(false);
+        input.setBorder(new EmptyBorder(12, 14, 0, 14));
 
-        
-        JPanel inputPanel = new JPanel(new BorderLayout(10, 0));
-        inputPanel.setOpaque(false);
+        composer = new Field("Message the campus...", Icon.Glyph.CHAT);
+        composer.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        composer.addActionListener(e -> sendMessage());
+        input.add(composer, BorderLayout.CENTER);
 
-        messageField = new ModernTextField(30);
-        messageField.addActionListener(e -> sendMessage());
-        inputPanel.add(messageField, BorderLayout.CENTER);
+        Button send = new Button("Send", Button.Variant.PRIMARY, Icon.Glyph.SEND).compact(true);
+        send.addActionListener(e -> sendMessage());
+        input.add(send, BorderLayout.EAST);
 
-        ModernButton sendButton = new ModernButton("Send");
-        sendButton.addActionListener(e -> sendMessage());
-        inputPanel.add(sendButton, BorderLayout.EAST);
+        JPanel footer = new JPanel(new BorderLayout(0, 6));
+        footer.setOpaque(false);
+        hint = UI.label("Be kind. Everyone can see this.", Theme.FOOTNOTE, Theme.TEXT_TERTIARY);
+        hint.setBorder(new EmptyBorder(0, 2, 0, 0));
+        footer.add(input, BorderLayout.NORTH);
+        footer.add(hint, BorderLayout.SOUTH);
+        card.add(footer, BorderLayout.SOUTH);
 
-        add(inputPanel, BorderLayout.SOUTH);
-
+        body(card);
         refresh();
     }
 
+    @Override
     public void refresh() {
-        chatContainer.removeAll();
-        User currentUser = DataManager.getInstance().getCurrentUser();
-
-        for (Message m : DataManager.getInstance().getMessages()) {
-            boolean isMe = currentUser != null && m.getSenderId().equals(currentUser.getId());
-            JPanel bubble = createMessageBubble(m, isMe);
-            chatContainer.add(bubble);
-            chatContainer.add(Box.createVerticalStrut(10));
+        User me = DataManager.getInstance().getCurrentUser();
+        if (me == null) {
+            return;
         }
-
-        chatContainer.revalidate();
-        chatContainer.repaint();
-
-        
+        messages.removeAll();
+        if (DataManager.getInstance().getMessages().isEmpty()) {
+            messages.add(UI.emptyState(Icon.Glyph.CHAT, "Start the conversation",
+                    "Share a hello, a question, or something worth talking about."));
+        } else {
+            for (Message message : DataManager.getInstance().getMessages()) {
+                boolean mine = message.getSenderId().equals(me.getId());
+                messages.add(row(message, mine));
+                messages.add(UI.gap(8));
+            }
+        }
+        messages.revalidate();
+        messages.repaint();
         SwingUtilities.invokeLater(() -> {
-            JScrollBar vertical = ((JScrollPane) chatContainer.getParent().getParent()).getVerticalScrollBar();
-            vertical.setValue(vertical.getMaximum());
+            JScrollBar bar = messageScroll.getVerticalScrollBar();
+            bar.setValue(bar.getMaximum());
         });
     }
 
-    private JPanel createMessageBubble(Message m, boolean isMe) {
+    private JComponent row(Message message, boolean mine) {
         JPanel row = new JPanel(new BorderLayout());
         row.setOpaque(false);
+        row.setAlignmentX(Component.LEFT_ALIGNMENT);
+        row.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 
-        JPanel bubble = new ModernPanel(); 
-        bubble.setLayout(new BorderLayout(5, 5));
-        bubble.setBorder(new EmptyBorder(10, 10, 10, 10));
+        User sender = DataManager.getInstance().getUserById(message.getSenderId());
+        String name = sender == null ? "Campus member" : sender.getName();
 
-        if (isMe) {
-            bubble.setBackground(ModernTheme.ACCENT);
-        } else {
-            bubble.setBackground(ModernTheme.PANEL_BG);
+        JPanel cluster = new JPanel(new BorderLayout(mine ? 0 : 8, 3));
+        cluster.setOpaque(false);
+
+        if (!mine) {
+            cluster.add(new Avatar(name, 30), BorderLayout.WEST);
         }
 
-        
-        if (!isMe) {
-            String senderName = "Unknown";
-            User u = DataManager.getInstance().getUserById(m.getSenderId());
-            if (u != null)
-                senderName = u.getName();
+        Surface bubble = new Surface(mine ? Theme.ACCENT : Theme.BG_SOFT,
+                mine ? Theme.RADIUS_L : Theme.RADIUS_L);
+        if (!mine) {
+            bubble.border(Theme.SEPARATOR);
+        }
+        bubble.setLayout(new BorderLayout(0, 4));
+        bubble.setBorder(new EmptyBorder(10, 14, 8, 14));
 
-            JLabel nameLabel = new JLabel(senderName);
-            nameLabel.setFont(ModernTheme.FONT_BOLD);
-            nameLabel.setForeground(ModernTheme.ACCENT);
-            bubble.add(nameLabel, BorderLayout.NORTH);
+        JPanel textColumn = UI.vbox(2);
+        if (!mine) {
+            textColumn.add(UI.label(name, Theme.FOOTNOTE, Theme.ACCENT));
         }
 
-        
-        JTextArea content = new JTextArea(m.getContent());
-        content.setFont(ModernTheme.FONT_REGULAR);
-        content.setForeground(ModernTheme.TEXT_LIGHT);
-        content.setOpaque(false);
-        content.setEditable(false);
-        content.setLineWrap(true);
-        content.setWrapStyleWord(true);
-        content.setMaximumSize(new Dimension(300, Integer.MAX_VALUE));
-        bubble.add(content, BorderLayout.CENTER);
+        String content = message.getContent() == null ? "" : message.getContent();
+        JLabel text = new JLabel(htmlBlock(content, 340));
+        text.setFont(Theme.BODY);
+        text.setForeground(mine ? Theme.CARD : Theme.TEXT);
+        textColumn.add(text);
+        textColumn.add(UI.label(message.getTimestamp().format(DateTimeFormatter.ofPattern("HH:mm")),
+                Theme.FOOTNOTE, mine ? Theme.alpha(Theme.CARD, 190) : Theme.TEXT_TERTIARY));
+        bubble.add(textColumn, BorderLayout.CENTER);
 
-        
-        JLabel timeLabel = new JLabel(m.getTimestamp().format(DateTimeFormatter.ofPattern("HH:mm")));
-        timeLabel.setFont(ModernTheme.FONT_SMALL);
-        timeLabel.setForeground(ModernTheme.TEXT_DARK);
-        bubble.add(timeLabel, BorderLayout.SOUTH);
+        JPanel holder = new JPanel(new BorderLayout());
+        holder.setOpaque(false);
+        holder.add(bubble, mine ? BorderLayout.EAST : BorderLayout.WEST);
+        cluster.add(holder, BorderLayout.CENTER);
 
-        if (isMe) {
-            row.add(bubble, BorderLayout.EAST);
-        } else {
-            row.add(bubble, BorderLayout.WEST);
-        }
-
+        row.add(cluster, BorderLayout.CENTER);
         return row;
     }
 
     private void sendMessage() {
-        String content = messageField.getText();
-        if (content != null && !content.trim().isEmpty()) {
-            User currentUser = DataManager.getInstance().getCurrentUser();
-            if (currentUser != null) {
-                Message m = new Message(currentUser.getId(), content);
-                DataManager.getInstance().addMessage(m);
-                messageField.setText("");
-                refresh();
-            }
+        String content = composer.getText();
+        if (content == null || content.trim().isEmpty()) {
+            composer.invalid(true);
+            hint.setForeground(Theme.RED);
+            hint.setText("Write a message before sending.");
+            return;
         }
+        User me = DataManager.getInstance().getCurrentUser();
+        if (me == null) {
+            return;
+        }
+        DataManager.getInstance().addMessage(new Message(me.getId(), content.trim()));
+        composer.setText("");
+        composer.invalid(false);
+        hint.setForeground(Theme.TEXT_TERTIARY);
+        hint.setText("Be kind. Everyone can see this.");
+        refresh();
+        composer.requestFocusInWindow();
+    }
+
+    private static String htmlBlock(String text, int maxWidth) {
+        FontMetrics fm = new JLabel().getFontMetrics(Theme.BODY);
+        int natural = Math.min(maxWidth, Math.max(40, fm.stringWidth(text) + 2));
+        return "<html><div style='width:" + natural + "px'>" + escape(text) + "</div></html>";
+    }
+
+    private static String escape(String text) {
+        return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;").replace("\n", "<br>");
     }
 }

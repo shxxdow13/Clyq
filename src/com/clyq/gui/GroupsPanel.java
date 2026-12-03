@@ -1,359 +1,426 @@
 package com.clyq.gui;
 
 import com.clyq.core.*;
-import com.clyq.gui.components.*;
+import com.clyq.gui.ui.*;
+import com.clyq.gui.ui.Button;
+import com.clyq.gui.ui.Icon;
 import javax.swing.*;
 import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.util.*;
+import java.awt.event.MouseAdapter;
+import java.awt.event.MouseEvent;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
-public class GroupsPanel extends ModernPanel {
-    private JPanel groupsContainer;
+/** Campus clubs and communities, rebuilt on the Clyq design system. */
+public class GroupsPanel extends Page implements Refreshable {
+    private final JPanel list;
 
     public GroupsPanel() {
-        setLayout(new BorderLayout(10, 10));
-        setBorder(new EmptyBorder(15, 15, 15, 15));
+        super("Groups", "Clubs, councils, and communities across campus.");
+        Button create = new Button("New group", Button.Variant.PRIMARY, Icon.Glyph.PLUS);
+        create.addActionListener(e -> createGroup());
+        actions(create);
 
-        
-        JPanel headerPanel = new JPanel(new BorderLayout());
-        headerPanel.setOpaque(false);
-
-        JLabel titleLabel = new JLabel("Campus Groups");
-        titleLabel.setFont(ModernTheme.FONT_HEADER);
-        titleLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        headerPanel.add(titleLabel, BorderLayout.WEST);
-
-        ModernButton createButton = new ModernButton("Create Group");
-        createButton.addActionListener(e -> createGroup());
-        headerPanel.add(createButton, BorderLayout.EAST);
-
-        add(headerPanel, BorderLayout.NORTH);
-
-        
-        groupsContainer = new JPanel();
-        groupsContainer.setLayout(new BoxLayout(groupsContainer, BoxLayout.Y_AXIS));
-        groupsContainer.setOpaque(false);
-
-        JScrollPane scrollPane = new JScrollPane(groupsContainer);
-        ModernTheme.applyModernScrollbar(scrollPane);
-        scrollPane.setOpaque(false);
-        scrollPane.getViewport().setOpaque(false);
-        add(scrollPane, BorderLayout.CENTER);
-
+        list = UI.vbox(0);
+        list.setBorder(new EmptyBorder(2, 0, 10, 0));
+        body(Scroll.of(list));
         refresh();
     }
 
+    @Override
     public void refresh() {
-        groupsContainer.removeAll();
+        User me = DataManager.getInstance().getCurrentUser();
+        if (me == null) {
+            return;
+        }
+        list.removeAll();
         Map<String, Group> groups = DataManager.getInstance().getGroups();
 
         if (groups.isEmpty()) {
-            JLabel emptyLabel = new JLabel("No groups available.");
-            emptyLabel.setForeground(ModernTheme.TEXT_DARK);
-            emptyLabel.setAlignmentX(Component.CENTER_ALIGNMENT);
-            groupsContainer.add(Box.createVerticalStrut(20));
-            groupsContainer.add(emptyLabel);
+            list.add(UI.emptyState(Icon.Glyph.USERS, "No groups yet",
+                    "Create the first community for your campus."));
         } else {
-            for (Group g : groups.values()) {
-                JPanel groupCard = createGroupCard(g);
-                groupsContainer.add(groupCard);
-                groupsContainer.add(Box.createVerticalStrut(10));
+            for (Group group : groups.values()) {
+                list.add(groupCard(group, me));
+                list.add(UI.gap(12));
             }
         }
-        groupsContainer.revalidate();
-        groupsContainer.repaint();
+        list.revalidate();
+        list.repaint();
     }
 
-    private JPanel createGroupCard(Group g) {
-        JPanel card = new ModernPanel();
-        card.setLayout(new BorderLayout(10, 10));
-        card.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(ModernTheme.BORDER, 1),
-                new EmptyBorder(15, 15, 15, 15)));
-        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, 120));
+    private JComponent groupCard(Group group, User me) {
+        boolean member = group.getMemberIds().contains(me.getId());
+        boolean council = group.isCouncil(me.getId());
+        boolean faculty = group.isFacultyIncharge(me.getId());
+        boolean requested = DataManager.getInstance().getGroupRequestsForUser(me.getId()).stream()
+                .anyMatch(r -> r.getGroupId().equals(group.getId()) && r.isPending());
 
-        
-        JPanel infoPanel = new JPanel();
-        infoPanel.setLayout(new BoxLayout(infoPanel, BoxLayout.Y_AXIS));
-        infoPanel.setOpaque(false);
+        Surface card = UI.card();
+        card.setLayout(new BorderLayout(0, 14));
+        card.setBorder(new EmptyBorder(18, 18, 16, 18));
+        card.setAlignmentX(Component.LEFT_ALIGNMENT);
+        card.setMaximumSize(new Dimension(Integer.MAX_VALUE, Integer.MAX_VALUE));
 
-        JLabel nameLabel = new JLabel(g.getName());
-        nameLabel.setFont(ModernTheme.FONT_BOLD);
-        nameLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        infoPanel.add(nameLabel);
+        JPanel head = new JPanel(new BorderLayout(14, 0));
+        head.setOpaque(false);
+        head.add(UI.iconTile(Icon.Glyph.USERS, Theme.ACCENT_SOFT, Theme.ACCENT, 46), BorderLayout.WEST);
 
-        JLabel descLabel = new JLabel(g.getDescription());
-        descLabel.setFont(ModernTheme.FONT_REGULAR);
-        descLabel.setForeground(ModernTheme.TEXT_DARK);
-        infoPanel.add(descLabel);
+        JPanel info = UI.vbox(5);
+        info.add(UI.label(group.getName(), Theme.HEADLINE, Theme.TEXT));
+        String description = group.getDescription() == null || group.getDescription().isBlank()
+                ? "No description yet."
+                : group.getDescription();
+        WrapLabel desc = new WrapLabel(description);
+        desc.font(Theme.SMALL);
+        desc.color(Theme.TEXT_SECONDARY);
+        info.add(desc);
 
-        JLabel membersLabel = new JLabel(g.getMemberIds().size() + " members");
-        membersLabel.setFont(ModernTheme.FONT_SMALL);
-        membersLabel.setForeground(ModernTheme.ACCENT);
-        infoPanel.add(membersLabel);
+        JPanel meta = new JPanel(new FlowLayout(FlowLayout.LEFT, 7, 0));
+        meta.setOpaque(false);
+        meta.add(new Pill(group.getMemberIds().size() + " members", Theme.TEXT_SECONDARY, Theme.HOVER));
+        if (faculty) {
+            meta.add(new Pill("Faculty", Theme.ORANGE, Theme.ORANGE_SOFT));
+        } else if (council) {
+            meta.add(new Pill("Council", Theme.PURPLE, Theme.PURPLE_SOFT));
+        }
+        if (member) {
+            meta.add(new Pill("Joined", Theme.GREEN, Theme.GREEN_SOFT));
+        }
+        info.add(meta);
+        head.add(info, BorderLayout.CENTER);
+        card.add(head, BorderLayout.NORTH);
 
-        card.add(infoPanel, BorderLayout.CENTER);
+        JPanel actions = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        actions.setOpaque(false);
 
-        
-        User currentUser = DataManager.getInstance().getCurrentUser();
-        if (currentUser != null) {
-            JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-            buttonPanel.setOpaque(false);
-
-            boolean isMember = g.getMemberIds().contains(currentUser.getId());
-            boolean isCouncil = g.isCouncil(currentUser.getId());
-            boolean isFaculty = g.isFacultyIncharge(currentUser.getId());
-
-            
-            if (isFaculty) {
-                ModernButton manageCouncilBtn = new ModernButton("Manage Council");
-                manageCouncilBtn.addActionListener(e -> showCouncilManagement(g));
-                buttonPanel.add(manageCouncilBtn);
-            }
-
-            
-            if (isCouncil || isFaculty) {
-                int pendingCount = DataManager.getInstance().getPendingRequestsForGroup(g.getId()).size();
-                ModernButton requestsBtn = new ModernButton("Requests (" + pendingCount + ")");
-                requestsBtn.addActionListener(e -> showPendingRequests(g));
-                buttonPanel.add(requestsBtn);
-            }
-
-            
-            if (isMember) {
-                ModernButton joinedBtn = new ModernButton("Joined");
-                joinedBtn.setEnabled(false);
-                joinedBtn.setForeground(ModernTheme.TEXT_DARK);
-                buttonPanel.add(joinedBtn);
-            } else {
-                ModernButton requestBtn = new ModernButton("Request to Join");
-                requestBtn.addActionListener(e -> requestToJoin(g));
-                buttonPanel.add(requestBtn);
-            }
-
-            card.add(buttonPanel, BorderLayout.EAST);
+        if (faculty) {
+            Button manage = new Button("Manage council", Button.Variant.SECONDARY).compact(true);
+            manage.addActionListener(e -> showCouncilManagement(group));
+            actions.add(manage);
+        }
+        if (council || faculty) {
+            int pending = DataManager.getInstance().getPendingRequestsForGroup(group.getId()).size();
+            Button requests = new Button("Requests" + (pending > 0 ? " (" + pending + ")" : ""),
+                    Button.Variant.SECONDARY).compact(true);
+            requests.addActionListener(e -> showPendingRequests(group));
+            actions.add(requests);
+        }
+        if (member) {
+            Button joined = new Button("Joined", Button.Variant.SOFT).compact(true);
+            joined.setEnabled(false);
+            actions.add(joined);
+        } else if (requested) {
+            Button pending = new Button("Requested", Button.Variant.SOFT).compact(true);
+            pending.setEnabled(false);
+            actions.add(pending);
+        } else {
+            Button join = new Button("Request to join", Button.Variant.PRIMARY).compact(true);
+            join.addActionListener(e -> requestToJoin(group));
+            actions.add(join);
         }
 
+        if (actions.getComponentCount() == 0) {
+            card.add(UI.label(member ? "You're a member." : "Open to join requests.", Theme.SMALL,
+                    Theme.TEXT_TERTIARY), BorderLayout.SOUTH);
+        } else {
+            card.add(actions, BorderLayout.SOUTH);
+        }
         return card;
     }
 
     private void requestToJoin(Group group) {
-        User currentUser = DataManager.getInstance().getCurrentUser();
-        if (currentUser == null)
-            return;
-
-        
-        List<GroupRequest> userRequests = DataManager.getInstance().getGroupRequestsForUser(currentUser.getId());
-        boolean alreadyRequested = userRequests.stream()
-                .anyMatch(r -> r.getGroupId().equals(group.getId()) && r.isPending());
-
-        if (alreadyRequested) {
-            JOptionPane.showMessageDialog(this, "You have already requested to join this group.");
+        User me = DataManager.getInstance().getCurrentUser();
+        if (me == null) {
             return;
         }
+        boolean already = DataManager.getInstance().getGroupRequestsForUser(me.getId()).stream()
+                .anyMatch(r -> r.getGroupId().equals(group.getId()) && r.isPending());
+        if (already) {
+            Dialogs.alert(this, "Already requested", "You've already asked to join this group.");
+            return;
+        }
+        DataManager.getInstance().addGroupRequest(
+                new GroupRequest("GR" + System.currentTimeMillis(), group.getId(), me.getId()));
+        Dialogs.alert(this, "Request sent", "The council for " + group.getName() + " will review your request.");
+        refresh();
+    }
 
-        GroupRequest request = new GroupRequest(
-                "GR" + System.currentTimeMillis(),
-                group.getId(),
-                currentUser.getId());
-        DataManager.getInstance().addGroupRequest(request);
-        JOptionPane.showMessageDialog(this, "Join request sent! Council will review it.");
+    private void createGroup() {
+        String[] values = Dialogs.form(this, "New group", "Start a space for your community.",
+                new String[] { "Group name", "Description" },
+                new String[] { "e.g. Robotics Club", "What is this group about?" },
+                new String[] { "", "" });
+        if (values == null) {
+            return;
+        }
+        String name = values[0].trim();
+        String description = values[1].trim();
+        if (name.isEmpty()) {
+            Dialogs.alert(this, "Name required", "Give your group a name to continue.");
+            return;
+        }
+        User me = DataManager.getInstance().getCurrentUser();
+        Group group = new Group("G" + System.currentTimeMillis(), name, description);
+        if (me != null) {
+            group.addMember(me.getId());
+            if ("TEACHER".equalsIgnoreCase(me.getUserType())) {
+                group.setFacultyIncharge(me.getId());
+                group.addCouncilMember(me.getId());
+            }
+        }
+        DataManager.getInstance().addGroup(group);
         refresh();
     }
 
     private void showPendingRequests(Group group) {
         List<GroupRequest> requests = DataManager.getInstance().getPendingRequestsForGroup(group.getId());
+        JDialog dialog = new JDialog((Window) SwingUtilities.getWindowAncestor(this), "Join requests",
+                JDialog.ModalityType.APPLICATION_MODAL);
+        dialog.setUndecorated(true);
 
-        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this), "Pending Requests", true);
-        dialog.setLayout(new BorderLayout());
-        dialog.setSize(400, 300);
-        dialog.setLocationRelativeTo(this);
+        JPanel shell = new JPanel(new BorderLayout(0, 14));
+        shell.setBackground(Theme.CARD);
+        shell.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.SEPARATOR_STRONG, 1),
+                new EmptyBorder(22, 24, 20, 24)));
 
-        JPanel content = new ModernPanel();
-        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-        content.setBorder(new EmptyBorder(10, 10, 10, 10));
+        JPanel header = new JPanel(new BorderLayout(12, 0));
+        header.setOpaque(false);
+        JPanel copy = UI.vbox(3);
+        copy.add(UI.label("Join requests", Theme.TITLE, Theme.TEXT));
+        copy.add(UI.label(group.getName() + " Â· review who wants in.", Theme.SMALL, Theme.TEXT_SECONDARY));
+        header.add(copy, BorderLayout.CENTER);
+        Button close = new Button("", Button.Variant.GHOST, Icon.Glyph.CLOSE).compact(true);
+        close.setBorder(new EmptyBorder(6, 8, 6, 8));
+        close.addActionListener(e -> dialog.dispose());
+        header.add(close, BorderLayout.EAST);
+        shell.add(header, BorderLayout.NORTH);
 
+        JPanel rows = UI.vbox(0);
         if (requests.isEmpty()) {
-            JLabel empty = new JLabel("No pending requests");
-            empty.setForeground(ModernTheme.TEXT_DARK);
-            content.add(empty);
+            rows.add(UI.emptyState(Icon.Glyph.CHECK, "All caught up",
+                    "No one is waiting for approval right now."));
         } else {
-            for (GroupRequest req : requests) {
-                User user = DataManager.getInstance().getUserById(req.getUserId());
-                if (user != null) {
-                    JPanel reqPanel = new ModernPanel(new BorderLayout(10, 5));
-                    reqPanel.setBorder(new EmptyBorder(10, 10, 10, 10));
-
-                    JLabel userLabel = new JLabel(user.getName() + " (" + user.getEmail() + ")");
-                    userLabel.setForeground(ModernTheme.TEXT_LIGHT);
-                    reqPanel.add(userLabel, BorderLayout.CENTER);
-
-                    JPanel btnPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT));
-                    btnPanel.setOpaque(false);
-
-                    ModernButton approveBtn = new ModernButton("Approve");
-                    approveBtn.addActionListener(e -> {
-                        DataManager.getInstance().approveGroupRequest(req.getId());
-                        dialog.dispose();
-                        refresh();
-                        JOptionPane.showMessageDialog(this, "Request approved!");
-                    });
-
-                    ModernButton rejectBtn = new ModernButton("Reject");
-                    rejectBtn.addActionListener(e -> {
-                        DataManager.getInstance().rejectGroupRequest(req.getId());
-                        dialog.dispose();
-                        refresh();
-                        JOptionPane.showMessageDialog(this, "Request rejected.");
-                    });
-
-                    btnPanel.add(approveBtn);
-                    btnPanel.add(rejectBtn);
-                    reqPanel.add(btnPanel, BorderLayout.EAST);
-
-                    content.add(reqPanel);
-                    content.add(Box.createVerticalStrut(10));
+            for (GroupRequest request : requests) {
+                User user = DataManager.getInstance().getUserById(request.getUserId());
+                if (user == null) {
+                    continue;
                 }
+                Surface row = new Surface(Theme.BG_SOFT, Theme.RADIUS_M);
+                row.setLayout(new BorderLayout(12, 0));
+                row.setBorder(new EmptyBorder(10, 12, 10, 10));
+                row.setAlignmentX(Component.LEFT_ALIGNMENT);
+                row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 66));
+
+                row.add(new Avatar(user.getName(), 38), BorderLayout.WEST);
+                JPanel who = UI.vbox(2);
+                who.add(UI.label(user.getName(), Theme.BODY_MEDIUM, Theme.TEXT));
+                who.add(UI.label(user.getEmail(), Theme.FOOTNOTE, Theme.TEXT_TERTIARY));
+                row.add(who, BorderLayout.CENTER);
+
+                JPanel controls = new JPanel(new FlowLayout(FlowLayout.RIGHT, 6, 0));
+                controls.setOpaque(false);
+                Button approve = new Button("Approve", Button.Variant.SOFT).compact(true);
+                approve.addActionListener(e -> {
+                    DataManager.getInstance().approveGroupRequest(request.getId());
+                    dialog.dispose();
+                    refresh();
+                    showPendingRequests(group);
+                });
+                Button reject = new Button("Decline", Button.Variant.GHOST).compact(true);
+                reject.addActionListener(e -> {
+                    DataManager.getInstance().rejectGroupRequest(request.getId());
+                    dialog.dispose();
+                    refresh();
+                    showPendingRequests(group);
+                });
+                controls.add(approve);
+                controls.add(reject);
+                row.add(controls, BorderLayout.EAST);
+
+                rows.add(row);
+                rows.add(UI.gap(8));
             }
         }
+        JScrollPane scroll = Scroll.of(rows);
+        scroll.setPreferredSize(new Dimension(500, 360));
+        shell.add(scroll, BorderLayout.CENTER);
 
-        JScrollPane scrollPane = new JScrollPane(content);
-        ModernTheme.applyModernScrollbar(scrollPane);
-        scrollPane.setOpaque(false);
-        scrollPane.getViewport().setOpaque(false);
-        dialog.add(scrollPane, BorderLayout.CENTER);
+        Button done = new Button("Done", Button.Variant.SECONDARY);
+        done.addActionListener(e -> dialog.dispose());
+        JPanel footer = UI.hboxRight(0);
+        footer.add(done);
+        shell.add(footer, BorderLayout.SOUTH);
 
+        dialog.setContentPane(shell);
+        dialog.pack();
+        dialog.setSize(Math.max(440, dialog.getWidth()), Math.max(300, dialog.getHeight()));
+        dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
     }
 
     private void showCouncilManagement(Group group) {
-        JDialog dialog = new JDialog((Frame) SwingUtilities.getWindowAncestor(this),
-                "Manage Council - " + group.getName(), true);
-        dialog.setLayout(new BorderLayout());
-        dialog.setSize(400, 300);
-        dialog.setLocationRelativeTo(this);
+        JDialog dialog = new JDialog((Window) SwingUtilities.getWindowAncestor(this), "Council",
+                JDialog.ModalityType.APPLICATION_MODAL);
+        dialog.setUndecorated(true);
 
-        JPanel content = new ModernPanel();
-        content.setLayout(new BoxLayout(content, BoxLayout.Y_AXIS));
-        content.setBorder(new EmptyBorder(10, 10, 10, 10));
+        JPanel shell = new JPanel(new BorderLayout(0, 14));
+        shell.setBackground(Theme.CARD);
+        shell.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.SEPARATOR_STRONG, 1),
+                new EmptyBorder(22, 24, 20, 24)));
 
-        
-        JLabel title = new JLabel("Council Members:");
-        title.setFont(ModernTheme.FONT_BOLD);
-        title.setForeground(ModernTheme.TEXT_LIGHT);
-        content.add(title);
-        content.add(Box.createVerticalStrut(10));
+        JPanel header = new JPanel(new BorderLayout(12, 0));
+        header.setOpaque(false);
+        JPanel copy = UI.vbox(3);
+        copy.add(UI.label("Council", Theme.TITLE, Theme.TEXT));
+        copy.add(UI.label(group.getName() + " Â· student leadership.", Theme.SMALL, Theme.TEXT_SECONDARY));
+        header.add(copy, BorderLayout.CENTER);
+        Button close = new Button("", Button.Variant.GHOST, Icon.Glyph.CLOSE).compact(true);
+        close.setBorder(new EmptyBorder(6, 8, 6, 8));
+        close.addActionListener(e -> dialog.dispose());
+        header.add(close, BorderLayout.EAST);
+        shell.add(header, BorderLayout.NORTH);
 
+        JPanel rows = UI.vbox(0);
         List<User> councilUsers = new ArrayList<>();
         for (String userId : group.getCouncilMembers()) {
-            User u = DataManager.getInstance().getUserById(userId);
-            if (u != null)
-                councilUsers.add(u);
+            User user = DataManager.getInstance().getUserById(userId);
+            if (user != null) {
+                councilUsers.add(user);
+            }
         }
-
         if (councilUsers.isEmpty()) {
-            JLabel empty = new JLabel("No council members yet");
-            empty.setForeground(ModernTheme.TEXT_DARK);
-            content.add(empty);
+            rows.add(UI.emptyState(Icon.Glyph.USERS, "No council yet",
+                    "Add members to lead this group."));
         } else {
-            for (User u : councilUsers) {
-                JPanel memberPanel = new JPanel(new BorderLayout());
-                memberPanel.setOpaque(false);
-                memberPanel.setBorder(new EmptyBorder(5, 5, 5, 5));
-
-                JLabel userLabel = new JLabel(u.getName() + " (" + u.getUserType() + ")");
-                userLabel.setForeground(ModernTheme.TEXT_LIGHT);
-                memberPanel.add(userLabel, BorderLayout.CENTER);
-
-                ModernButton removeBtn = new ModernButton("Remove");
-                removeBtn.addActionListener(e -> {
-                    group.removeCouncilMember(u.getId());
+            for (User user : councilUsers) {
+                Surface row = new Surface(Theme.BG_SOFT, Theme.RADIUS_M);
+                row.setLayout(new BorderLayout(12, 0));
+                row.setBorder(new EmptyBorder(10, 12, 10, 10));
+                row.setAlignmentX(Component.LEFT_ALIGNMENT);
+                row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 62));
+                row.add(new Avatar(user.getName(), 36), BorderLayout.WEST);
+                JPanel who = UI.vbox(2);
+                who.add(UI.label(user.getName(), Theme.BODY_MEDIUM, Theme.TEXT));
+                who.add(UI.label(prettify(user.getUserType()), Theme.FOOTNOTE, Theme.TEXT_TERTIARY));
+                row.add(who, BorderLayout.CENTER);
+                Button remove = new Button("Remove", Button.Variant.GHOST).compact(true);
+                remove.addActionListener(e -> {
+                    group.removeCouncilMember(user.getId());
                     DataManager.getInstance().saveGroups();
                     dialog.dispose();
                     showCouncilManagement(group);
                 });
-                memberPanel.add(removeBtn, BorderLayout.EAST);
-
-                content.add(memberPanel);
+                row.add(remove, BorderLayout.EAST);
+                rows.add(row);
+                rows.add(UI.gap(8));
             }
         }
+        JScrollPane scroll = Scroll.of(rows);
+        scroll.setPreferredSize(new Dimension(460, 300));
+        shell.add(scroll, BorderLayout.CENTER);
 
-        content.add(Box.createVerticalStrut(20));
-
-        
-        JPanel addPanel = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        addPanel.setOpaque(false);
-
-        ModernButton addBtn = new ModernButton("Add Council Member");
-        addBtn.addActionListener(e -> {
-            
-            List<User> eligibleMembers = new ArrayList<>();
-            for (String memberId : group.getMemberIds()) {
-                if (!group.isCouncil(memberId)) {
-                    User u = DataManager.getInstance().getUserById(memberId);
-                    if (u != null)
-                        eligibleMembers.add(u);
-                }
-            }
-
-            if (eligibleMembers.isEmpty()) {
-                JOptionPane.showMessageDialog(dialog, "No eligible members to add.");
-                return;
-            }
-
-            String[] options = eligibleMembers.stream()
-                    .map(u -> u.getName() + " (" + u.getEmail() + ")")
-                    .toArray(String[]::new);
-
-            String selected = (String) JOptionPane.showInputDialog(
-                    dialog, "Select member to add to council:", "Add Council Member",
-                    JOptionPane.PLAIN_MESSAGE, null, options, options[0]);
-
-            if (selected != null) {
-                int idx = java.util.Arrays.asList(options).indexOf(selected);
-                User selectedUser = eligibleMembers.get(idx);
-                group.addCouncilMember(selectedUser.getId());
-                DataManager.getInstance().saveGroups();
-                dialog.dispose();
-                showCouncilManagement(group);
-            }
+        JPanel footer = new JPanel(new BorderLayout());
+        footer.setOpaque(false);
+        Button add = new Button("Add member", Button.Variant.PRIMARY, Icon.Glyph.PLUS);
+        add.addActionListener(e -> {
+            dialog.dispose();
+            pickCouncilMember(group);
         });
-        addPanel.add(addBtn);
-        content.add(addPanel);
+        footer.add(add, BorderLayout.WEST);
+        Button done = new Button("Done", Button.Variant.SECONDARY);
+        done.addActionListener(e -> dialog.dispose());
+        footer.add(done, BorderLayout.EAST);
+        shell.add(footer, BorderLayout.SOUTH);
 
-        JScrollPane scrollPane = new JScrollPane(content);
-        ModernTheme.applyModernScrollbar(scrollPane);
-        scrollPane.setOpaque(false);
-        scrollPane.getViewport().setOpaque(false);
-        dialog.add(scrollPane, BorderLayout.CENTER);
-
+        dialog.setContentPane(shell);
+        dialog.pack();
+        dialog.setSize(Math.max(440, dialog.getWidth()), Math.max(380, dialog.getHeight()));
+        dialog.setLocationRelativeTo(this);
         dialog.setVisible(true);
     }
 
-    private void createGroup() {
-        String name = JOptionPane.showInputDialog(this, "Enter Group Name:");
-        if (name != null && !name.trim().isEmpty()) {
-            String desc = JOptionPane.showInputDialog(this, "Enter Description:");
-            if (desc == null)
-                desc = "";
-
-            String id = "G" + System.currentTimeMillis();
-            Group g = new Group(id, name, desc);
-
-            User currentUser = DataManager.getInstance().getCurrentUser();
-            if (currentUser != null) {
-                g.addMember(currentUser.getId());
-
-                
-                if (currentUser.getUserType().equals("TEACHER")) {
-                    g.setFacultyIncharge(currentUser.getId());
-                    g.addCouncilMember(currentUser.getId());
+    private void pickCouncilMember(Group group) {
+        List<User> eligible = new ArrayList<>();
+        for (String memberId : group.getMemberIds()) {
+            if (!group.isCouncil(memberId)) {
+                User user = DataManager.getInstance().getUserById(memberId);
+                if (user != null) {
+                    eligible.add(user);
                 }
             }
-
-            DataManager.getInstance().addGroup(g);
-            refresh();
         }
+        JDialog dialog = new JDialog((Window) SwingUtilities.getWindowAncestor(this), "Add council member",
+                JDialog.ModalityType.APPLICATION_MODAL);
+        dialog.setUndecorated(true);
+        JPanel shell = new JPanel(new BorderLayout(0, 12));
+        shell.setBackground(Theme.CARD);
+        shell.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(Theme.SEPARATOR_STRONG, 1),
+                new EmptyBorder(22, 24, 20, 24)));
+
+        JPanel copy = UI.vbox(3);
+        copy.add(UI.label("Add to council", Theme.TITLE, Theme.TEXT));
+        copy.add(UI.label("Choose a member of " + group.getName() + ".", Theme.SMALL, Theme.TEXT_SECONDARY));
+        shell.add(copy, BorderLayout.NORTH);
+
+        JPanel rows = UI.vbox(0);
+        if (eligible.isEmpty()) {
+            rows.add(UI.emptyState(Icon.Glyph.USERS, "No eligible members",
+                    "Everyone in this group is already on the council."));
+        } else {
+            for (User user : eligible) {
+                Surface row = new Surface(Theme.BG_SOFT, Theme.RADIUS_M);
+                row.setLayout(new BorderLayout(12, 0));
+                row.setBorder(new EmptyBorder(9, 12, 9, 40));
+                row.setAlignmentX(Component.LEFT_ALIGNMENT);
+                row.setMaximumSize(new Dimension(Integer.MAX_VALUE, 60));
+                row.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+                row.add(new Avatar(user.getName(), 34), BorderLayout.WEST);
+                JPanel who = UI.vbox(2);
+                who.add(UI.label(user.getName(), Theme.BODY_MEDIUM, Theme.TEXT));
+                who.add(UI.label(user.getEmail(), Theme.FOOTNOTE, Theme.TEXT_TERTIARY));
+                row.add(who, BorderLayout.CENTER);
+                row.add(new GlyphView(Icon.Glyph.PLUS, 16, Theme.ACCENT), BorderLayout.EAST);
+                row.addMouseListener(new MouseAdapter() {
+                    @Override
+                    public void mouseClicked(MouseEvent e) {
+                        group.addCouncilMember(user.getId());
+                        DataManager.getInstance().saveGroups();
+                        dialog.dispose();
+                        showCouncilManagement(group);
+                    }
+                });
+                rows.add(row);
+                rows.add(UI.gap(7));
+            }
+        }
+        JScrollPane scroll = Scroll.of(rows);
+        scroll.setPreferredSize(new Dimension(420, 300));
+        shell.add(scroll, BorderLayout.CENTER);
+
+        Button cancel = new Button("Cancel", Button.Variant.SECONDARY);
+        cancel.addActionListener(e -> dialog.dispose());
+        JPanel footer = UI.hboxRight(0);
+        footer.add(cancel);
+        shell.add(footer, BorderLayout.SOUTH);
+
+        dialog.setContentPane(shell);
+        dialog.pack();
+        dialog.setSize(Math.max(400, dialog.getWidth()), Math.max(320, dialog.getHeight()));
+        dialog.setLocationRelativeTo(this);
+        dialog.setVisible(true);
+    }
+
+    private static String prettify(String value) {
+        if (value == null || value.isBlank()) {
+            return "Member";
+        }
+        return value.charAt(0) + value.substring(1).toLowerCase();
     }
 }
+

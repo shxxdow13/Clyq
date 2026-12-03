@@ -2,103 +2,146 @@ package com.clyq.gui;
 
 import com.clyq.core.DataManager;
 import com.clyq.core.User;
-import com.clyq.gui.components.*;
+import com.clyq.gui.ui.*;
+import com.clyq.gui.ui.Button;
+import com.clyq.gui.ui.Icon;
 import javax.swing.*;
+import javax.swing.border.EmptyBorder;
 import java.awt.*;
-import java.awt.event.ActionEvent;
+import java.util.ArrayList;
+import java.util.List;
 
-public class LoginPanel extends ModernPanel {
-    private MainFrame mainFrame;
-    private ModernTextField emailField;
-    private ModernPasswordField passwordField;
-    private JLabel statusLabel;
+public class LoginPanel extends JPanel {
+    private final MainFrame mainFrame;
+    private final Field emailField;
+    private final PasswordField passwordField;
+    private final JLabel statusLabel;
+    private final List<Component> controls = new ArrayList<>();
+    private final Button loginButton;
 
     public LoginPanel(MainFrame mainFrame) {
         this.mainFrame = mainFrame;
-        setLayout(new GridBagLayout());
+        setLayout(new BorderLayout());
+        setBackground(Theme.BG_SOFT);
 
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(10, 10, 10, 10);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
+        Surface card = AuthShell.card();
+        card.setMaximumSize(new Dimension(460, Integer.MAX_VALUE));
 
-        JLabel titleLabel = new JLabel("Clyq");
-        titleLabel.setFont(ModernTheme.FONT_TITLE);
-        titleLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        titleLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        gbc.gridwidth = 2;
-        add(titleLabel, gbc);
+        JPanel content = UI.vbox(0);
+        content.setOpaque(false);
 
-        gbc.gridwidth = 1;
-        gbc.gridy++;
-        JLabel emailLabel = new JLabel("Email:");
-        emailLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        emailLabel.setFont(ModernTheme.FONT_REGULAR);
-        add(emailLabel, gbc);
+        Brand brand = new Brand(30, true);
+        brand.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(brand);
+        content.add(UI.gap(24));
 
-        emailField = new ModernTextField(20);
-        gbc.gridx = 1;
-        add(emailField, gbc);
+        JLabel title = UI.label("Welcome back.", Theme.DISPLAY_2, Theme.TEXT);
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(title);
+        content.add(UI.gap(6));
 
-        gbc.gridx = 0;
-        gbc.gridy++;
-        JLabel passLabel = new JLabel("Password:");
-        passLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        passLabel.setFont(ModernTheme.FONT_REGULAR);
-        add(passLabel, gbc);
+        JLabel subtitle = UI.label("Sign in to pick up where you left off.", Theme.BODY, Theme.TEXT_SECONDARY);
+        subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(subtitle);
+        content.add(UI.gap(24));
 
-        passwordField = new ModernPasswordField(20);
-        gbc.gridx = 1;
-        add(passwordField, gbc);
+        JLabel emailLabel = UI.label("Email", Theme.SMALL_MEDIUM, Theme.TEXT);
+        emailLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(emailLabel);
+        content.add(UI.gap(7));
 
-        ModernButton loginButton = new ModernButton("Login");
-        loginButton.addActionListener(this::handleLogin);
-        gbc.gridx = 0;
-        gbc.gridy++;
-        gbc.gridwidth = 2;
-        add(loginButton, gbc);
+        emailField = new Field("you@university.edu", Icon.Glyph.MAIL);
+        emailField.setAlignmentX(Component.LEFT_ALIGNMENT);
+        emailField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        content.add(emailField);
+        content.add(UI.gap(16));
 
-        
-        ModernButton signUpButton = new ModernButton("Create Account");
+        JLabel passwordLabel = UI.label("Password", Theme.SMALL_MEDIUM, Theme.TEXT);
+        passwordLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(passwordLabel);
+        content.add(UI.gap(7));
+
+        passwordField = new PasswordField("Your password");
+        passwordField.setAlignmentX(Component.LEFT_ALIGNMENT);
+        passwordField.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        passwordField.addActionListener(e -> login());
+        emailField.addActionListener(e -> passwordField.requestFocusInWindow());
+        content.add(passwordField);
+        content.add(UI.gap(18));
+
+        loginButton = new Button("Sign in", Button.Variant.PRIMARY);
+        loginButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        loginButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
+        loginButton.addActionListener(e -> login());
+        content.add(loginButton);
+        content.add(UI.gap(10));
+
+        Button signUpButton = new Button("Create an account", Button.Variant.SECONDARY);
+        signUpButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        signUpButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
         signUpButton.addActionListener(e -> mainFrame.showSignUp());
-        gbc.gridy++;
-        add(signUpButton, gbc);
+        content.add(signUpButton);
+        content.add(UI.gap(12));
 
-        statusLabel = new JLabel(" ");
-        statusLabel.setForeground(Color.RED);
-        statusLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridy++;
-        add(statusLabel, gbc);
+        statusLabel = UI.label(" ", Theme.SMALL, Theme.RED);
+        statusLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        statusLabel.setHorizontalAlignment(SwingConstants.LEFT);
+        content.add(statusLabel);
+        content.add(UI.gap(14));
 
-        
-        JLabel hintLabel = new JLabel("Demo: aarav@bits-dubai.ac.ae / pass123");
-        hintLabel.setForeground(Color.GRAY);
-        hintLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridy++;
-        add(hintLabel, gbc);
+        Surface demo = new Surface(Theme.BG_SOFT, Theme.RADIUS_M);
+        demo.setLayout(new BorderLayout(12, 0));
+        demo.setBorder(new EmptyBorder(12, 14, 12, 12));
+        JPanel demoCopy = UI.vbox(2);
+        demoCopy.add(UI.label("Just exploring?", Theme.SMALL_MEDIUM, Theme.TEXT));
+        demoCopy.add(UI.label("Use the seeded campus account.", Theme.FOOTNOTE, Theme.TEXT_SECONDARY));
+        demo.add(demoCopy, BorderLayout.CENTER);
+        Button demoButton = new Button("Try demo", Button.Variant.SOFT).compact(true);
+        demoButton.addActionListener(e -> {
+            emailField.setText("aarav@bits-dubai.ac.ae");
+            passwordField.setText("pass123");
+            login();
+        });
+        demo.add(demoButton, BorderLayout.EAST);
+        content.add(demo);
+        content.add(UI.gap(14));
+
+        JLabel hint = UI.label("Demo password: pass123", Theme.FOOTNOTE, Theme.TEXT_TERTIARY);
+        hint.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(hint);
+
+        card.add(content, BorderLayout.CENTER);
+        controls.add(emailField);
+        controls.add(passwordField);
+        controls.add(loginButton);
+
+        AuthShell shell = new AuthShell();
+        shell.form(card);
+        add(shell, BorderLayout.CENTER);
     }
 
-    private void handleLogin(ActionEvent e) {
+    private void login() {
         String email = emailField.getText().trim();
         String password = new String(passwordField.getPassword());
 
         if (email.isEmpty() || password.isEmpty()) {
-            statusLabel.setText("Please enter email and password.");
+            emailField.invalid(email.isEmpty());
+            passwordField.invalid(password.isEmpty());
+            statusLabel.setForeground(Theme.RED);
+            statusLabel.setText("Enter your email and password to continue.");
             return;
         }
 
-        
+        emailField.invalid(false);
+        passwordField.invalid(false);
         setControlsEnabled(false);
-        statusLabel.setText("Logging in...");
-        statusLabel.setForeground(ModernTheme.ACCENT);
+        statusLabel.setForeground(Theme.ACCENT);
+        statusLabel.setText("Signing you in...");
 
-        
         SwingWorker<User, Void> worker = new SwingWorker<>() {
             @Override
             protected User doInBackground() throws Exception {
-                
-                Thread.sleep(500);
+                Thread.sleep(350);
                 return DataManager.getInstance().login(email, password);
             }
 
@@ -107,18 +150,18 @@ public class LoginPanel extends ModernPanel {
                 try {
                     User user = get();
                     if (user != null) {
-                        statusLabel.setText("Login successful!");
-                        
+                        statusLabel.setForeground(Theme.GREEN);
+                        statusLabel.setText("Welcome back.");
                         mainFrame.showDashboard();
                     } else {
-                        statusLabel.setText("Invalid email or password.");
-                        statusLabel.setForeground(Color.RED);
+                        statusLabel.setForeground(Theme.RED);
+                        statusLabel.setText("That email and password don't match.");
                         setControlsEnabled(true);
+                        passwordField.requestFocusInWindow();
                     }
                 } catch (Exception ex) {
-                    ex.printStackTrace();
-                    statusLabel.setText("Error during login.");
-                    statusLabel.setForeground(Color.RED);
+                    statusLabel.setForeground(Theme.RED);
+                    statusLabel.setText("Something went wrong. Please try again.");
                     setControlsEnabled(true);
                 }
             }
@@ -127,13 +170,14 @@ public class LoginPanel extends ModernPanel {
     }
 
     private void setControlsEnabled(boolean enabled) {
+        for (Component control : controls) {
+            control.setEnabled(enabled);
+        }
         emailField.setEnabled(enabled);
         passwordField.setEnabled(enabled);
-        
-        for (Component c : getComponents()) {
-            if (c instanceof JButton) {
-                c.setEnabled(enabled);
-            }
-        }
+        loginButton.setText(enabled ? "Sign in" : "Signing in...");
+        revalidate();
+        repaint();
     }
 }
+

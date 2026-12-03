@@ -1,137 +1,114 @@
 package com.clyq.gui;
 
 import com.clyq.core.*;
-import com.clyq.gui.components.*;
+import com.clyq.gui.ui.*;
+import com.clyq.gui.ui.Button;
+import com.clyq.gui.ui.Icon;
 import javax.swing.*;
 import java.awt.*;
 
-public class SignUpPanel extends ModernPanel {
-    private MainFrame mainFrame;
-    private ModernTextField nameField;
-    private ModernTextField emailField;
-    private ModernPasswordField passwordField;
-    private ModernPasswordField confirmPasswordField;
-    private JComboBox<String> userTypeCombo;
-    private JLabel statusLabel;
+public class SignUpPanel extends JPanel {
+    private final MainFrame mainFrame;
+    private final Field nameField;
+    private final Field emailField;
+    private final PasswordField passwordField;
+    private final PasswordField confirmPasswordField;
+    private final SegmentedControl userType;
+    private final JLabel statusLabel;
 
     public SignUpPanel(MainFrame mainFrame) {
         this.mainFrame = mainFrame;
-        setLayout(new GridBagLayout());
+        setLayout(new BorderLayout());
+        setBackground(Theme.BG_SOFT);
 
-        GridBagConstraints gbc = new GridBagConstraints();
-        gbc.insets = new Insets(10, 10, 10, 10);
-        gbc.fill = GridBagConstraints.HORIZONTAL;
+        Surface card = AuthShell.card();
+        card.setMaximumSize(new Dimension(470, Integer.MAX_VALUE));
 
-        
-        JLabel titleLabel = new JLabel("Create Account");
-        titleLabel.setFont(ModernTheme.FONT_TITLE);
-        titleLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        titleLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridx = 0;
-        gbc.gridy = 0;
-        gbc.gridwidth = 2;
-        add(titleLabel, gbc);
+        JPanel content = UI.vbox(0);
+        content.setOpaque(false);
 
-        JLabel subtitleLabel = new JLabel("Join Clyq Community");
-        subtitleLabel.setFont(ModernTheme.FONT_REGULAR);
-        subtitleLabel.setForeground(ModernTheme.TEXT_DARK);
-        subtitleLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridy++;
-        add(subtitleLabel, gbc);
+        Brand brand = new Brand(30, true);
+        brand.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(brand);
+        content.add(UI.gap(20));
 
-        gbc.gridwidth = 1;
+        JLabel title = UI.label("Create your account.", Theme.DISPLAY_2, Theme.TEXT);
+        title.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(title);
+        content.add(UI.gap(6));
 
-        
-        gbc.gridy++;
-        JLabel nameLabel = new JLabel("Full Name:");
-        nameLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        nameLabel.setFont(ModernTheme.FONT_REGULAR);
-        gbc.gridx = 0;
-        add(nameLabel, gbc);
+        JLabel subtitle = UI.label("Join the Clyq campus community.", Theme.BODY, Theme.TEXT_SECONDARY);
+        subtitle.setAlignmentX(Component.LEFT_ALIGNMENT);
+        content.add(subtitle);
+        content.add(UI.gap(22));
 
-        nameField = new ModernTextField(20);
-        gbc.gridx = 1;
-        add(nameField, gbc);
+        content.add(fieldLabel("Full name"));
+        nameField = new Field("Your full name", Icon.Glyph.PERSON);
+        stretch(nameField);
+        content.add(nameField);
+        content.add(UI.gap(14));
 
-        
-        gbc.gridy++;
-        JLabel emailLabel = new JLabel("Email Address:");
-        emailLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        emailLabel.setFont(ModernTheme.FONT_REGULAR);
-        gbc.gridx = 0;
-        add(emailLabel, gbc);
+        content.add(fieldLabel("Email"));
+        emailField = new Field("you@university.edu", Icon.Glyph.MAIL);
+        stretch(emailField);
+        content.add(emailField);
+        content.add(UI.gap(14));
 
-        emailField = new ModernTextField(20);
-        gbc.gridx = 1;
-        add(emailField, gbc);
+        content.add(fieldLabel("I am a"));
+        userType = new SegmentedControl("Student", "Teacher", "Alumni");
+        userType.setAlignmentX(Component.LEFT_ALIGNMENT);
+        userType.setMaximumSize(new Dimension(Integer.MAX_VALUE, 40));
+        content.add(userType);
+        content.add(UI.gap(14));
 
-        
-        JLabel emailHint = new JLabel("Use your institutional email");
-        emailHint.setFont(ModernTheme.FONT_SMALL);
-        emailHint.setForeground(ModernTheme.TEXT_DARK);
-        gbc.gridx = 1;
-        gbc.gridy++;
-        add(emailHint, gbc);
+        content.add(fieldLabel("Password"));
+        passwordField = new PasswordField("At least 6 characters");
+        stretch(passwordField);
+        content.add(passwordField);
+        content.add(UI.gap(14));
 
-        
-        gbc.gridy++;
-        JLabel userTypeLabel = new JLabel("User Type:");
-        userTypeLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        userTypeLabel.setFont(ModernTheme.FONT_REGULAR);
-        gbc.gridx = 0;
-        add(userTypeLabel, gbc);
+        content.add(fieldLabel("Confirm password"));
+        confirmPasswordField = new PasswordField("Repeat your password");
+        stretch(confirmPasswordField);
+        confirmPasswordField.addActionListener(e -> handleSignUp());
+        content.add(confirmPasswordField);
+        content.add(UI.gap(18));
 
-        userTypeCombo = new JComboBox<>(new String[] { "Student", "Faculty", "Alumni" });
-        userTypeCombo.setFont(ModernTheme.FONT_REGULAR);
-        userTypeCombo.setBackground(ModernTheme.INPUT_BG);
-        userTypeCombo.setForeground(ModernTheme.TEXT_LIGHT);
-        gbc.gridx = 1;
-        add(userTypeCombo, gbc);
-
-        
-        gbc.gridy++;
-        JLabel passLabel = new JLabel("Password:");
-        passLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        passLabel.setFont(ModernTheme.FONT_REGULAR);
-        gbc.gridx = 0;
-        add(passLabel, gbc);
-
-        passwordField = new ModernPasswordField(20);
-        gbc.gridx = 1;
-        add(passwordField, gbc);
-
-        
-        gbc.gridy++;
-        JLabel confirmLabel = new JLabel("Confirm Password:");
-        confirmLabel.setForeground(ModernTheme.TEXT_LIGHT);
-        confirmLabel.setFont(ModernTheme.FONT_REGULAR);
-        gbc.gridx = 0;
-        add(confirmLabel, gbc);
-
-        confirmPasswordField = new ModernPasswordField(20);
-        gbc.gridx = 1;
-        add(confirmPasswordField, gbc);
-
-        
-        ModernButton signUpButton = new ModernButton("Sign Up");
+        Button signUpButton = new Button("Create account", Button.Variant.PRIMARY);
+        signUpButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        signUpButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
         signUpButton.addActionListener(e -> handleSignUp());
-        gbc.gridx = 0;
-        gbc.gridy++;
-        gbc.gridwidth = 2;
-        add(signUpButton, gbc);
+        content.add(signUpButton);
+        content.add(UI.gap(10));
 
-        
-        statusLabel = new JLabel(" ");
-        statusLabel.setForeground(Color.RED);
-        statusLabel.setHorizontalAlignment(SwingConstants.CENTER);
-        gbc.gridy++;
-        add(statusLabel, gbc);
-
-        
-        ModernButton backButton = new ModernButton("Back to Login");
+        Button backButton = new Button("I already have an account", Button.Variant.SECONDARY);
+        backButton.setAlignmentX(Component.LEFT_ALIGNMENT);
+        backButton.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
         backButton.addActionListener(e -> mainFrame.showLogin());
-        gbc.gridy++;
-        add(backButton, gbc);
+        content.add(backButton);
+        content.add(UI.gap(12));
+
+        statusLabel = UI.label(" ", Theme.SMALL, Theme.RED);
+        statusLabel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        statusLabel.setHorizontalAlignment(SwingConstants.LEFT);
+        content.add(statusLabel);
+
+        card.add(content, BorderLayout.CENTER);
+        AuthShell shell = new AuthShell();
+        shell.form(card);
+        add(shell, BorderLayout.CENTER);
+    }
+
+    private JLabel fieldLabel(String text) {
+        JLabel label = UI.label(text, Theme.SMALL_MEDIUM, Theme.TEXT);
+        label.setAlignmentX(Component.LEFT_ALIGNMENT);
+        label.setBorder(BorderFactory.createEmptyBorder(0, 0, 6, 0));
+        return label;
+    }
+
+    private void stretch(JComponent component) {
+        component.setAlignmentX(Component.LEFT_ALIGNMENT);
+        component.setMaximumSize(new Dimension(Integer.MAX_VALUE, 44));
     }
 
     private void handleSignUp() {
@@ -139,61 +116,61 @@ public class SignUpPanel extends ModernPanel {
         String email = emailField.getText().trim();
         String password = new String(passwordField.getPassword());
         String confirmPassword = new String(confirmPasswordField.getPassword());
-        String userType = (String) userTypeCombo.getSelectedItem();
+        String type = switch (userType.getSelectedValue()) {
+            case "Teacher" -> "TEACHER";
+            case "Alumni" -> "ALUMNI";
+            default -> "STUDENT";
+        };
 
-        
-        if (name.isEmpty() || email.isEmpty() || password.isEmpty()) {
-            statusLabel.setText("All fields are required");
-            statusLabel.setForeground(Color.RED);
+        nameField.invalid(name.isEmpty());
+        emailField.invalid(email.isEmpty() || !email.contains("@"));
+        passwordField.invalid(password.length() < 6);
+        confirmPasswordField.invalid(!password.equals(confirmPassword));
+
+        if (name.isEmpty() || email.isEmpty()) {
+            error("Please complete every field.");
             return;
         }
-
         if (!email.contains("@")) {
-            statusLabel.setText("Invalid email format");
-            statusLabel.setForeground(Color.RED);
+            error("That email address doesn't look right.");
             return;
         }
-
         if (password.length() < 6) {
-            statusLabel.setText("Password must be at least 6 characters");
-            statusLabel.setForeground(Color.RED);
+            error("Use at least 6 characters for your password.");
             return;
         }
-
         if (!password.equals(confirmPassword)) {
-            statusLabel.setText("Passwords do not match");
-            statusLabel.setForeground(Color.RED);
+            error("Those passwords don't match.");
             return;
         }
-
-        
-        for (User u : DataManager.getInstance().getUsers()) {
-            if (u.getEmail().equalsIgnoreCase(email)) {
-                statusLabel.setText("Email already registered");
-                statusLabel.setForeground(Color.RED);
+        for (User user : DataManager.getInstance().getUsers()) {
+            if (user.getEmail().equalsIgnoreCase(email)) {
+                emailField.invalid(true);
+                error("That email is already registered.");
                 return;
             }
         }
 
-        
-        String userId = "U" + System.currentTimeMillis();
-        User newUser = UserFactory.createUser(userType, userId, name, email, password);
-
-        if (newUser != null) {
-            DataManager.getInstance().addUser(newUser);
-            statusLabel.setText("Account created successfully!");
-            statusLabel.setForeground(ModernTheme.ACCENT);
-
-            
-            Timer timer = new Timer(1000, e -> {
-                DataManager.getInstance().setCurrentUser(newUser);
-                mainFrame.showDashboard();
-            });
-            timer.setRepeats(false);
-            timer.start();
-        } else {
-            statusLabel.setText("Error creating account");
-            statusLabel.setForeground(Color.RED);
+        User newUser = UserFactory.createUser(type, "U" + System.currentTimeMillis(), name, email, password);
+        if (newUser == null) {
+            error("We couldn't create your account. Please try again.");
+            return;
         }
+
+        DataManager.getInstance().addUser(newUser);
+        statusLabel.setForeground(Theme.GREEN);
+        statusLabel.setText("Account created. Taking you in...");
+
+        Timer timer = new Timer(750, e -> {
+            DataManager.getInstance().setCurrentUser(newUser);
+            mainFrame.showDashboard();
+        });
+        timer.setRepeats(false);
+        timer.start();
+    }
+
+    private void error(String message) {
+        statusLabel.setForeground(Theme.RED);
+        statusLabel.setText(message);
     }
 }
